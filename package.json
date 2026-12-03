@@ -34,7 +34,7 @@
     "@actions/core": "3.0.1",
     "@actions/github": "9.1.1",
     "@octokit/rest": "22.0.1",
-    "@slack/web-api": "8.2.0",
+    "@slack/web-api": "8.5.0",
     "istanbul-lib-coverage": "3.2.2",
     "istanbul-lib-report": "3.0.1",
     "istanbul-reports": "3.2.0"
@@ -46,17 +46,17 @@
     "@types/istanbul-lib-report": "3.0.3",
     "@types/istanbul-reports": "3.0.4",
     "@types/jest": "30.0.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@vercel/ncc": "0.45.0",
-    "eslint": "10.13.0",
+    "eslint": "10.15.0",
     "husky": "9.1.7",
     "jest": "30.5.2",
-    "lint-staged": "17.6.0",
-    "prettier": "3.9.9",
+    "lint-staged": "17.6.2",
+    "prettier": "3.10.1",
     "ts-jest": "29.4.15",
     "ts-node": "10.9.2",
     "tsconfig-paths": "4.2.0",
     "typescript": "6.0.3"
   },
-  "packageManager": "pnpm@12.14.0"
+  "packageManager": "pnpm@12.23.0"
 }
