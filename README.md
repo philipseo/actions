@@ -49,7 +49,7 @@ jobs:
 
 ## Renovate 공용 설정
 
-`renovate/default.json`을 상속하면 같은 갱신 정책(매주 월요일 오전, minor·patch 묶음, 7일 대기, Action·이미지 고정)을 씁니다. 정책과 이유는 [docs/renovate.md](docs/renovate.md)에 있습니다.
+`renovate/default.json`을 상속하면 같은 갱신 정책(매주 월요일 오전, 7일 대기, Action·이미지 고정)을 씁니다. 정책과 이유는 [docs/renovate.md](docs/renovate.md)에 있습니다.
 
 ```json
 {
