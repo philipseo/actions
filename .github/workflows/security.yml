@@ -56,9 +56,4 @@ jobs:
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
     with:
-      # 잠금 파일이 없는 저장소나 첫 잠금 파일을 넣는 PR에서 기준 쪽 검사가 실패하지 않게 한다
-      scan-args: |-
-        --allow-no-lockfiles
-        -r
-        ./
       upload-sarif: false
