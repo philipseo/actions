@@ -13,6 +13,6 @@
 
 ## 일정의 예외
 
-- **이미 열린 PR**: 일정 밖에서도 갱신됩니다(`updateNotScheduled` 기본값 `true`). 다만 `rebaseWhen` 기본값 `auto`가 충돌이 났을 때만 rebase하므로, main이 바뀔 때마다 다시 돌지는 않습니다([rebaseWhen](https://docs.renovatebot.com/configuration-options/#rebasewhen)).
+- **이미 열린 PR**: 일정 밖에서도 갱신됩니다(`updateNotScheduled` 기본값 `true`). 다만 `rebaseWhen` 기본값 `auto`는 충돌이 났을 때만 rebase하므로 main이 바뀔 때마다 다시 돌지는 않습니다. automerge를 켜거나 저장소가 PR에 최신 base 반영을 요구하면 main이 바뀔 때마다 rebase합니다([rebaseWhen](https://docs.renovatebot.com/configuration-options/#rebasewhen)).
 - **감지된 취약점 수정 PR**: Dependabot 알림으로 Renovate가 인식한 취약점 수정 PR은 일정·7일 대기·묶음에서 빠집니다. 저장소에 Dependabot 알림이 켜져 있어야 합니다([vulnerabilityAlerts](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)).
 - **묶이지 않는 PR**: SHA·digest 고정·갱신과 major 업데이트는 따로 옵니다.
