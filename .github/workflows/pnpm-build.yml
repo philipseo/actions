@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install node, pnpm and dependencies
         uses: philipseo/actions/actions/install-pnpm@617a82b488127152281a3c9e2bdd1c392da0dbf2 # v0.2.2
@@ -46,4 +48,6 @@ jobs:
 
       - name: Build
         shell: bash
-        run: ${{ inputs.build-command }}
+        env:
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: eval "$BUILD_COMMAND"
