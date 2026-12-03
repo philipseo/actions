@@ -24,15 +24,20 @@ runs:
   using: 'composite'
   steps:
     - name: Configure AWS Credentials
-      uses: aws-actions/configure-aws-credentials@v6
+      uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
       with:
         aws-region: ${{ inputs.aws-region }}
         role-to-assume: ${{ inputs.role-to-assume }}
 
     - name: Sync S3 Bucket
-      run: aws s3 sync ${{ inputs.build-output-path }} s3://${{ inputs.bucket-name }} --delete
+      run: aws s3 sync "$BUILD_OUTPUT_PATH" "s3://$BUCKET_NAME" --delete
       shell: bash
+      env:
+        BUILD_OUTPUT_PATH: ${{ inputs.build-output-path }}
+        BUCKET_NAME: ${{ inputs.bucket-name }}
 
     - name: Invalidate CloudFront Distribution
-      run: aws cloudfront create-invalidation --distribution-id ${{ inputs.cloudfront-distribution-id }} --paths "/*"
+      run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
       shell: bash
+      env:
+        DISTRIBUTION_ID: ${{ inputs.cloudfront-distribution-id }}

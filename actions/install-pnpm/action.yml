@@ -31,18 +31,20 @@ runs:
         version: ${{ inputs.pnpm-version }}
 
     - name: Install Node.js
-      uses: actions/setup-node@v7
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: ${{ inputs.node-version }}
         cache: 'pnpm'
 
     - name: Setup .npmrc
       shell: bash
+      env:
+        NPM_TOKEN: ${{ inputs.npm-token }}
       run: |
-        if [[ -z "${{ inputs.npm-token }}" ]]; then
+        if [[ -z "$NPM_TOKEN" ]]; then
           cp .npmrc.example .npmrc
         else
-          sed "s/INSERT_YOUR_GITHUB_TOKEN_HERE/${{ inputs.npm-token }}/g" .npmrc.example > .npmrc
+          sed "s/INSERT_YOUR_GITHUB_TOKEN_HERE/${NPM_TOKEN}/g" .npmrc.example > .npmrc
         fi
 
     - name: Get pnpm store directory
@@ -62,4 +64,6 @@ runs:
 
     - name: Install dependencies
       shell: bash
-      run: pnpm install ${{ inputs.pnpm-install-args }}
+      env:
+        PNPM_INSTALL_ARGS: ${{ inputs.pnpm-install-args }}
+      run: pnpm install $PNPM_INSTALL_ARGS
