@@ -4,7 +4,7 @@ javascript 환경에서 재사용 가능한 github action과 workflow를 모아�
 
 ## Renovate 공용 설정
 
-`renovate/default.json`을 상속하면 같은 갱신 정책(7일 대기, Action·이미지 digest 고정)을 씁니다.
+`renovate/default.json`을 상속하면 같은 갱신 정책(7일 대기, Action SHA·이미지 digest 고정 PR 생성)을 씁니다.
 
 ```json
 {
