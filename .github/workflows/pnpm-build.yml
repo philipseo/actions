@@ -33,10 +33,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install node, pnpm and dependencies
-        uses: philipseo/actions/actions/install-pnpm@v0.2.2
+        uses: philipseo/actions/actions/install-pnpm@617a82b488127152281a3c9e2bdd1c392da0dbf2 # v0.2.2
         with:
           pnpm-version: ${{ inputs.pnpm-version }}
           node-version: ${{ inputs.node-version }}
