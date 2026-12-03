@@ -21,3 +21,29 @@ jobs:
         with:
           min-severity: medium
           advanced-security: false
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # gitleaks는 git 오류(잘못된 범위 등)에도 0개 커밋을 검사하고 통과한다
+      - name: Check commit range
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: git rev-list --quiet "$RANGE"
+
+      - name: gitleaks
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        # 컨테이너 action은 HOME이 바뀌어 이미지에 넣어 둔 `safe.directory` 설정이 적용되지 않는다
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: /github/workspace
+        with:
+          # `-m`이 없으면 merge 커밋에서 처음 들어간 내용을 보지 않는다
+          args: git "--log-opts=-m ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" --redact --verbose .
