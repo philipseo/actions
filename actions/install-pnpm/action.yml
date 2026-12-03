@@ -66,4 +66,4 @@ runs:
       shell: bash
       env:
         PNPM_INSTALL_ARGS: ${{ inputs.pnpm-install-args }}
-      run: pnpm install $PNPM_INSTALL_ARGS
+      run: printf '%s' "$PNPM_INSTALL_ARGS" | xargs pnpm install
