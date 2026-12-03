@@ -21,6 +21,7 @@ jobs:
         with:
           min-severity: medium
           advanced-security: false
+          annotations: true
 
   gitleaks:
     runs-on: ubuntu-latest
@@ -47,3 +48,13 @@ jobs:
         with:
           # `-m`이 없으면 merge 커밋에서 처음 들어간 내용을 보지 않는다
           args: git "--log-opts=-m ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" --redact --verbose .
+
+  osv-scanner:
+    # 공식 workflow가 이 세 권한을 선언하고, 중첩 workflow는 호출한 job보다 권한을 넓힐 수 없다
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      upload-sarif: false
