@@ -74,4 +74,23 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         # 기존 코드의 발견으로 모든 PR이 실패하지 않게 한다
-        run: semgrep scan --config p/default --metrics=off --error --baseline-commit "$BASE_SHA"
+        run: semgrep scan --config p/default --metrics=off --error --baseline-commit "$BASE_SHA" --json-output=semgrep.json
+
+      # Semgrep에는 GitHub 표시 형식이 없어 결과 파일을 PR 줄 표시로 바꾼다
+      - name: Annotate findings
+        if: ${{ failure() && hashFiles('semgrep.json') != '' }}
+        shell: python3 {0}
+        run: |
+          import json
+
+
+          def esc(s, prop=False):
+              s = s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              return s.replace(":", "%3A").replace(",", "%2C") if prop else s
+
+
+          for r in json.load(open("semgrep.json"))["results"]:
+              print(
+                  f"::error file={esc(r['path'], True)},line={r['start']['line']},endLine={r['end']['line']},"
+                  f"title={esc(r['check_id'].rsplit('.', 1)[-1], True)}::{esc(r['extra']['message'])}"
+              )
