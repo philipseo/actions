@@ -3,8 +3,11 @@
   "extends": [
     "config:recommended",
     "helpers:pinGitHubActionDigests",
-    "docker:pinDigests"
+    "docker:pinDigests",
+    "group:allNonMajor"
   ],
+  "timezone": "Asia/Seoul",
+  "schedule": ["* 6-10 * * 1"],
   "minimumReleaseAge": "7 days",
   "internalChecksFilter": "strict"
 }

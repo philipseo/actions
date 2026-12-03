@@ -49,7 +49,11 @@ jobs:
 
 ## Renovate 공용 설정
 
-`renovate/default.json`을 상속하면 같은 갱신 정책(7일 대기, Action SHA·이미지 digest 고정 PR 생성)을 씁니다.
+`renovate/default.json`을 상속하면 같은 갱신 정책을 씁니다.
+
+- 매주 월요일 06~11시(KST)에만 새 PR을 만듭니다. Mend 앱은 무료 사용자 기준 4시간마다 돌아서 이보다 좁히면 한 주를 건너뛸 수 있습니다. 보안 수정 PR은 시간과 상관없이 옵니다.
+- minor·patch 업데이트는 PR 하나로 묶습니다.
+- 새 버전은 7일이 지난 뒤 받고, Action은 SHA로·이미지는 digest로 고정하는 PR을 만듭니다.
 
 ```json
 {
