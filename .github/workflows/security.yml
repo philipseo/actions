@@ -73,5 +73,5 @@ jobs:
       - name: semgrep
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        # 기준 커밋 대비 새로 생긴 발견만 실패로 본다. 기존 코드의 발견으로 모든 PR이 빨개지지 않게 한다
+        # 기존 코드의 발견으로 모든 PR이 실패하지 않게 한다
         run: semgrep scan --config p/default --metrics=off --error --baseline-commit "$BASE_SHA"
