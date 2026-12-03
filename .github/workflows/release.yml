@@ -76,9 +76,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          awk -v v="## ${VERSION}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > release-notes.md
-          gh release create "v${VERSION}" --title "v${VERSION}" --notes-file release-notes.md
+        run: gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
   failed-slack-notify:
     if: ${{ failure() }}
