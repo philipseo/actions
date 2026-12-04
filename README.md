@@ -1,6 +1,6 @@
 # philipseo/actions
 
-javascript 환경에서 재사용 가능한 github action과 workflow를 모아둔 곳 입니다.
+개인 저장소에서 재사용하는 GitHub Actions workflow와 Renovate 설정을 모아둔 곳입니다.
 
 ## 보안 검사 workflow
 
