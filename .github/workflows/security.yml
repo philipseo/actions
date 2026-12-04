@@ -59,6 +59,21 @@ jobs:
     with:
       upload-sarif: false
 
+  # 공식 action은 잠금 파일을 못 찾거나 못 읽은 경우(exit 128)도 통과로 바꿔서, PR 쪽 검사가 끝나는지만 따로 본다
+  osv-scanner-readable:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # 취약점(exit 1) 판정은 osv-scanner job이 기준 브랜치와 비교해서 한다
+      - name: OSV-Scanner
+        run: /osv-scanner scan source -r . || [ $? -eq 1 ]
+
   semgrep:
     runs-on: ubuntu-latest
     container:
