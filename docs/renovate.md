@@ -2,6 +2,17 @@
 
 `renovate/default.json`은 개인 저장소들이 상속해 쓰는 Renovate 정책입니다. Renovate는 Mend 호스팅 앱으로 돕니다.
 
+## 쓰는 법
+
+저장소의 `renovate.json`에서 상속합니다.
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>philipseo/actions//renovate/default"]
+}
+```
+
 ## 정책
 
 | 설정                                                  | 값                                                          | 이유                                                                                                                                                                                                                                                       |
