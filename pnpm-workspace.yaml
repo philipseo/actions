@@ -1,11 +1,3 @@
 # 분 단위(10080 = 7일)
 minimumReleaseAge: 10080
-# 명령 주입 취약점 수정판이라 7일 대기 전에 받는다
-minimumReleaseAgeExclude:
-  - cross-spawn@7.1.2
 minimumReleaseAgeExcludePrune: true
-
-# 선택 의존성으로 받는 미리 빌드된 바이너리라 설치 스크립트가 필요 없다
-allowBuilds:
-  '@parcel/watcher': false
-  unrs-resolver: false
