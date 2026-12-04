@@ -11,17 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  osv-scanner:
-    # 공식 workflow가 이 세 권한을 선언하고, 중첩 workflow는 호출한 job보다 권한을 넓힐 수 없다
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
-    with:
-      upload-sarif: false
-
-  gitleaks:
+  scan:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,7 +19,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # 공식 osv-scanner-action은 잠금 파일을 읽지 못한 경우(exit 128)도 통과로 바꿔서 실행 파일 이미지를 바로 쓴다
+      - name: OSV-Scanner
+        uses: docker://ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+        with:
+          args: scan source -r .
+
       - name: gitleaks
+        if: ${{ !cancelled() }}
         uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
         with:
           args: dir --redact --verbose .
