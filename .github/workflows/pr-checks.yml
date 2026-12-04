@@ -37,10 +37,13 @@ jobs:
     if: ${{ failure() }}
     runs-on: ubuntu-latest
     needs: [lint]
+    # fork PR에는 secret이 전달되지 않는다
+    env:
+      WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
     steps:
       - name: Discord
+        if: ${{ env.WEBHOOK_URL != '' }}
         env:
-          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           CONTENT: '❗ ${{ github.repository }} ${{ github.workflow }} 실패: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
         run: |
           jq -n --arg content "$CONTENT" '{content: $content}' |
