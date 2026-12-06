@@ -219,10 +219,10 @@ jobs:
           delimiter="EOF_$(openssl rand -hex 16)"
           {
             echo "summary<<${delimiter}"
-            jq -r --arg lang "$LANGUAGE" --arg repo "$GH_REPO" --arg url "$url" '
+            jq -r --arg lang "$LANGUAGE" --arg url "$url" '
               def t($en; $ko): if $lang == "ko" then $ko else $en end;
               [
-                t("🚨 **\($repo)** scheduled security scan"; "🚨 **\($repo)** 정기 보안 검사"),
+                t("🚨 **Scheduled security scan**"; "🚨 **정기 보안 검사**"),
                 (select(.vulns > 0) | t("Vulnerable dependencies: \(.vulns) — \(.counts)"; "취약 의존성 \(.vulns)건 — \(.counts)")),
                 (select(.secrets > 0) | t("Secrets: \(.secrets)"; "비밀값 \(.secrets)건")),
                 t("[Details](<\($url)>)"; "[자세히 보기](<\($url)>)")
