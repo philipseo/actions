@@ -9,7 +9,7 @@ PR마다 네 가지 도구로 검사하고, 문제가 있으면 체크가 실패
 | `zizmor`               | [zizmor](https://docs.zizmor.sh)                     | 저장소 전체의 workflow·action 정의·Dependabot 설정 등에 중간 이상 결함(원래 있던 것 포함, [수집 범위](https://docs.zizmor.sh/usage/#input-collection)) |
 | `gitleaks`             | [gitleaks](https://github.com/gitleaks/gitleaks)     | PR 커밋(merge 커밋 포함)에 비밀값                                                                                                                      |
 | `osv-scanner`          | [OSV-Scanner](https://google.github.io/osv-scanner/) | 잠금 파일에 기준 브랜치에 없던 취약 의존성                                                                                                             |
-| `osv-scanner-lockfile` | OSV-Scanner                                          | PR 코드에서 잠금 파일을 찾지 못하거나 읽지 못함                                                                                                        |
+| `osv-scanner-lockfile` | OSV-Scanner                                          | PR 코드에 잠금 파일이나 SBOM처럼 OSV-Scanner가 읽을 수 있는 의존성 파일이 없음                                                                         |
 | `semgrep`              | [Semgrep](https://semgrep.dev) `p/default`           | 바뀐 파일에 새 코드 패턴 발견                                                                                                                          |
 
 zizmor·OSV-Scanner·Semgrep 발견은 PR의 Files changed 화면에 해당 줄로 표시되고, gitleaks는 job 로그에 규칙·파일·커밋이 나옵니다.
