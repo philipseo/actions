@@ -94,7 +94,7 @@ jobs:
       issues: write
     # 같은 이슈를 두 실행이 동시에 만들거나 고치지 않게 한 번에 하나만 돈다
     concurrency:
-      group: security-scan-report-${{ github.repository }}-${{ github.workflow }}
+      group: security-scan-report-${{ github.workflow_ref }}
       cancel-in-progress: false
     steps:
       - name: Download OSV-Scanner result
