@@ -2,64 +2,26 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Reusable GitHub Actions workflows and Renovate presets for personal projects. A repository adds security checks with a short caller workflow (about 15 lines) and shares the dependency update policy by extending the Renovate preset.
+Reusable GitHub Actions workflows, actions and a Renovate preset for personal projects. See each document for usage.
 
-## Background
+## Workflows
 
-Small personal repositories rarely get their own security checks or a consistent update policy. This repository keeps both in one place:
+| Workflow                               | What it does                                                                                                             | Docs                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `reusable-security-scan.yml`           | Checks pull requests with zizmor, gitleaks, OSV-Scanner and Semgrep.                                                     | [Docs](docs/workflows/reusable-security-scan.md)           |
+| `reusable-security-scan-scheduled.yml` | Scans the default branch on a schedule for new vulnerabilities and secrets, and reports them in an issue and on Discord. | [Docs](docs/workflows/reusable-security-scan-scheduled.md) |
 
-- **Reusable workflows** that other repositories call with `uses:`. They contain YAML only and call official actions or container images pinned to a commit SHA or image digest.
-- **A Renovate preset** that other repositories extend, so every repository updates dependencies on the same schedule with the same safety delay.
+## Actions
 
-## What's included
+| Action                   | What it does                                   | Docs                                     |
+| ------------------------ | ---------------------------------------------- | ---------------------------------------- |
+| `actions/discord-notify` | Posts a message to a Discord channel as a bot. | [Docs](actions/discord-notify/README.md) |
 
-| Name                                                     | What it does                                                                                                                                                                                                                                                                                                                                                                                                                        | Docs                                                                                                     |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/reusable-security-scan.yml`           | On pull requests, runs [zizmor](https://docs.zizmor.sh), [gitleaks](https://github.com/gitleaks/gitleaks), [OSV-Scanner](https://google.github.io/osv-scanner/) and [Semgrep](https://semgrep.dev). gitleaks, OSV-Scanner and Semgrep fail only on findings the pull request introduces. zizmor checks the whole repository, and the scan fails if OSV-Scanner finds no dependency file it can read, such as a lockfile or an SBOM. | [docs/workflows/reusable-security-scan.md](docs/workflows/reusable-security-scan.md)                     |
-| `.github/workflows/reusable-security-scan-scheduled.yml` | On a schedule you choose, scans the default branch with OSV-Scanner and gitleaks to catch newly published vulnerabilities and secrets.                                                                                                                                                                                                                                                                                              | [docs/workflows/reusable-security-scan-scheduled.md](docs/workflows/reusable-security-scan-scheduled.md) |
-| `actions/discord-notify`                                 | Posts a message to a Discord channel as a bot. The scheduled scan uses it to report findings.                                                                                                                                                                                                                                                                                                                                       | [actions/discord-notify/README.md](actions/discord-notify/README.md)                                     |
-| `renovate/default.json`                                  | Renovate preset: update schedule, minimum release age, and SHA and digest pinning.                                                                                                                                                                                                                                                                                                                                                  | [docs/renovate.md](docs/renovate.md)                                                                     |
+## Other
 
-## Usage
-
-Add a pull request security scan to your repository (`.github/workflows/security.yml`):
-
-```yaml
-name: Security Scan
-
-on:
-  pull_request:
-
-permissions: {}
-
-jobs:
-  security:
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<commit SHA> # <tag>
-```
-
-Pin the commit SHA of the latest release and keep the tag as a comment. This prints both:
-
-```sh
-tag=$(gh release view -R philipseo/actions --json tagName -q .tagName)
-echo "$(gh api "repos/philipseo/actions/commits/$tag" -q .sha) # $tag"
-```
-
-zizmor flags a tag-only reference as unpinned.
-
-Extend the Renovate preset in your `renovate.json`:
-
-```json
-{
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>philipseo/actions//renovate/default"]
-}
-```
-
-With the preset, Renovate opens a pull request that updates the SHA when a new release is published.
+| Name                    | What it does                                                                              | Docs                     |
+| ----------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
+| `renovate/default.json` | Renovate preset for the update schedule, minimum release age, and SHA and digest pinning. | [Docs](docs/renovate.md) |
 
 ## Getting help
 
