@@ -2,4 +2,4 @@
 '@philipseo/actions': minor
 ---
 
-Add daily security workflow (`security-daily.yml`) that scans the default branch with OSV-Scanner and gitleaks
+Add scheduled security workflow (`.github/workflows/reusable-security-scan-scheduled.yml`) that scans the default branch with OSV-Scanner and gitleaks

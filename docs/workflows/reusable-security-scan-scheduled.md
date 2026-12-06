@@ -1,6 +1,6 @@
-# 매일 보안 점검 (`security-daily.yml`)
+# 정기 보안 검사 (`reusable-security-scan-scheduled.yml`)
 
-기본 브랜치를 매일 검사합니다. PR 검사([security.yml](security.md))의 OSV-Scanner·gitleaks는 PR이 새로 들여온 것만 보므로, 코드가 그대로인데 새로 알려진 취약점이나 새 탐지 규칙에 걸리는 비밀값은 여기서 잡습니다. 문제가 있으면 실행이 실패하고, GitHub가 실패 알림을 보냅니다.
+기본 브랜치를 정해 둔 주기로 검사합니다. 주기는 불러 쓰는 저장소가 정하고, 이 저장소는 매일 돌립니다. PR 검사([reusable-security-scan.yml](reusable-security-scan.md))의 OSV-Scanner·gitleaks는 PR이 새로 들여온 것만 보므로, 코드가 그대로인데 새로 알려진 취약점이나 새 탐지 규칙에 걸리는 비밀값은 여기서 잡습니다. 문제가 있으면 실행이 실패하고, GitHub가 실패 알림을 보냅니다.
 
 | 단계        | 도구                                                 | 실패하는 경우                                                           |
 | ----------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -11,10 +11,10 @@ zizmor는 버전이 고정되어 있어 새 버전이 들어오는 공용 workfl
 
 ## 쓰는 법
 
-저장소에 `.github/workflows/security-daily.yml`을 둡니다.
+저장소에 `.github/workflows/security-scheduled.yml`을 둡니다.
 
 ```yaml
-name: Security Daily
+name: Scheduled Security Scan
 
 on:
   schedule:
@@ -25,10 +25,10 @@ on:
 permissions: {}
 
 jobs:
-  security-daily:
+  security:
     permissions:
       contents: read
-    uses: philipseo/actions/.github/workflows/security-daily.yml@<태그의 커밋 SHA> # v0.3.0
+    uses: philipseo/actions/.github/workflows/reusable-security-scan-scheduled.yml@<태그의 커밋 SHA> # v0.3.0
 ```
 
 - 정각에는 실행이 늦어지거나 빠질 수 있어 17분에 돌립니다([schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
@@ -37,7 +37,7 @@ jobs:
 ## 알림
 
 - 정기 실행의 실패 알림은 그 workflow 파일의 cron을 마지막으로 고친 사람에게 갑니다. 꺼진 정기 실행을 다시 켜면 켠 사람에게 갑니다. 받는 방법(메일·GitHub 안)은 계정의 알림 설정을 따릅니다([notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)).
-- 고치기 전까지는 매일 실패 알림이 옵니다.
+- 고치기 전까지는 실행할 때마다 실패 알림이 옵니다.
 
 ## 한계
 

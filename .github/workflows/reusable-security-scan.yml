@@ -1,7 +1,6 @@
-name: Security
+name: Reusable Security Scan
 
 on:
-  pull_request:
   workflow_call:
 
 permissions:
