@@ -1,7 +1,6 @@
-name: Security
+name: Reusable Security Scan
 
 on:
-  pull_request:
   workflow_call:
 
 permissions:
@@ -62,7 +61,7 @@ jobs:
       upload-sarif: false
 
   # 공식 action은 잠금 파일을 못 찾거나 못 읽은 경우(exit 128)도 통과로 바꿔서, PR 쪽 검사가 끝나는지만 따로 본다
-  osv-scanner-readable:
+  osv-scanner-lockfile:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
