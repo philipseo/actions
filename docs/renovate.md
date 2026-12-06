@@ -1,10 +1,12 @@
-# Renovate 공용 설정
+# Renovate preset
 
-`renovate/default.json`은 개인 저장소들이 상속해 쓰는 Renovate 정책입니다. Renovate는 Mend 호스팅 앱으로 돕니다.
+[English](renovate.md) | [한국어](renovate.ko.md)
 
-## 쓰는 법
+`renovate/default.json` is the Renovate policy that personal repositories extend. Renovate runs as the Mend-hosted app.
 
-저장소의 `renovate.json`에서 상속합니다.
+## Usage
+
+Extend it in the repository's `renovate.json`.
 
 ```json
 {
@@ -13,15 +15,15 @@
 }
 ```
 
-## 정책
+## Policy
 
-| 설정                                                  | 값                                                          | 이유                                                                                                                                                                                                                                                       |
-| ----------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schedule`                                            | `* 6-10 * * 1` (월요일 06:00~10:59, `timezone: Asia/Seoul`) | 새 PR을 한 주에 한 번 몰아서 받습니다. 무료(Community) 사용자는 Mend 대기열이 4시간마다 갱신되므로, 시간 폭을 4시간보다 넓혀 그 주의 실행 기회를 놓치지 않게 합니다([noise-reduction](https://docs.renovatebot.com/noise-reduction/#scheduling-renovate)). |
-| `minimumReleaseAge`                                   | 7일                                                         | 배포 직후 회수되는 버전을 받지 않습니다. pnpm `minimumReleaseAge`와 같은 값입니다.                                                                                                                                                                         |
-| `helpers:pinGitHubActionDigests`, `docker:pinDigests` | Action은 SHA, 이미지는 digest로 고정하는 PR 생성            | 태그가 바뀌어도 실행되는 코드가 바뀌지 않게 합니다.                                                                                                                                                                                                        |
+| Setting                                               | Value                                                        | Reason                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schedule`                                            | `* 6-10 * * 1` (Monday 06:00–10:59, `timezone: Asia/Seoul`)  | New pull requests arrive once a week in one batch. For free (Community) users the Mend job queue refreshes every 4 hours, so the window is wider than 4 hours to keep that week's run ([noise-reduction](https://docs.renovatebot.com/noise-reduction/#scheduling-renovate)). |
+| `minimumReleaseAge`                                   | 7 days                                                       | Skips versions that are pulled shortly after release. Same value as pnpm `minimumReleaseAge`.                                                                                                                                                                                 |
+| `helpers:pinGitHubActionDigests`, `docker:pinDigests` | Pull requests that pin actions to SHAs and images to digests | The code that runs does not change when a tag moves.                                                                                                                                                                                                                          |
 
-## 일정의 예외
+## Schedule exceptions
 
-- **이미 열린 PR**: 일정 밖에서도 갱신됩니다(`updateNotScheduled` 기본값 `true`). 다만 `rebaseWhen` 기본값 `auto`는 충돌이 났을 때만 rebase하므로 main이 바뀔 때마다 다시 돌지는 않습니다. automerge를 켜거나 저장소가 PR에 최신 base 반영을 요구하면 main이 바뀔 때마다 rebase합니다([rebaseWhen](https://docs.renovatebot.com/configuration-options/#rebasewhen)).
-- **감지된 취약점 수정 PR**: Dependabot 알림으로 Renovate가 인식한 취약점 수정 PR은 일정과 7일 대기에서 빠집니다. 저장소에 Dependabot 알림이 켜져 있어야 합니다([vulnerabilityAlerts](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)).
+- **Open pull requests**: updated outside the schedule too (`updateNotScheduled` defaults to `true`). The default `rebaseWhen: auto` rebases only on conflicts, so they do not rerun on every change to main. With automerge, or when the repository requires pull requests to be up to date with the base branch, they rebase on every change to main, unless the base branch on GitHub has a merge queue ([rebaseWhen](https://docs.renovatebot.com/configuration-options/#rebasewhen)).
+- **Detected vulnerability fixes**: fix pull requests for vulnerabilities that Renovate learns about from Dependabot alerts skip the schedule and the 7-day wait. Dependabot alerts must be enabled on the repository ([vulnerabilityAlerts](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)).
