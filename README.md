@@ -6,10 +6,10 @@ Reusable GitHub Actions workflows, actions and a Renovate preset for personal pr
 
 ## Workflows
 
-| Workflow                               | What it does                                                                                                             | Docs                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `reusable-security-scan.yml`           | Checks pull requests with zizmor, gitleaks, OSV-Scanner and Semgrep.                                                     | [Docs](docs/workflows/reusable-security-scan.md)           |
-| `reusable-security-scan-scheduled.yml` | Scans the default branch on a schedule for new vulnerabilities and secrets, and reports them in an issue and on Discord. | [Docs](docs/workflows/reusable-security-scan-scheduled.md) |
+| Workflow                               | What it does                                                                                                                            | Docs                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `reusable-security-scan.yml`           | Checks pull requests with zizmor, gitleaks, OSV-Scanner and Semgrep.                                                                    | [Docs](docs/workflows/reusable-security-scan.md)           |
+| `reusable-security-scan-scheduled.yml` | Scans the default branch on a schedule for new vulnerabilities and secrets, and reports them in an issue, and on Discord if configured. | [Docs](docs/workflows/reusable-security-scan-scheduled.md) |
 
 ## Actions
 

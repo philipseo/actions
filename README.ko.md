@@ -6,10 +6,10 @@
 
 ## Workflow
 
-| Workflow                               | 하는 일                                                                           | 문서                                                          |
-| -------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `reusable-security-scan.yml`           | PR을 zizmor, gitleaks, OSV-Scanner, Semgrep으로 검사합니다.                       | [문서](docs/workflows/reusable-security-scan.ko.md)           |
-| `reusable-security-scan-scheduled.yml` | 정한 주기로 기본 브랜치에서 새 취약점과 비밀값을 찾고, 이슈와 Discord로 알립니다. | [문서](docs/workflows/reusable-security-scan-scheduled.ko.md) |
+| Workflow                               | 하는 일                                                                                             | 문서                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `reusable-security-scan.yml`           | PR을 zizmor, gitleaks, OSV-Scanner, Semgrep으로 검사합니다.                                         | [문서](docs/workflows/reusable-security-scan.ko.md)           |
+| `reusable-security-scan-scheduled.yml` | 정한 주기로 기본 브랜치에서 새 취약점과 비밀값을 찾아 이슈로 알리고, 설정하면 Discord로도 알립니다. | [문서](docs/workflows/reusable-security-scan-scheduled.ko.md) |
 
 ## Action
 
