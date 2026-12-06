@@ -2,22 +2,19 @@
   "name": "@philipseo/actions",
   "version": "0.2.2",
   "private": true,
-  "type": "module",
-  "engines": {
-    "node": "26.x",
-    "pnpm": "12.x"
-  },
-  "license": "MIT",
-  "author": "Philip Seo <hbnb7894@gmail.com>",
+  "description": "Reusable GitHub Actions workflows and Renovate presets for personal projects",
   "homepage": "https://github.com/philipseo/actions",
   "repository": {
     "type": "git",
     "url": "https://github.com/philipseo/actions"
   },
+  "license": "MIT",
+  "author": "Philip Seo <hbnb7894@gmail.com>",
+  "type": "module",
   "scripts": {
-    "prepare": "husky",
-    "lint": "prettier . --check",
     "changeset": "changeset",
+    "lint": "prettier . --check",
+    "prepare": "husky",
     "version": "changeset version"
   },
   "devDependencies": {
@@ -26,5 +23,9 @@
     "lint-staged": "17.6.2",
     "prettier": "3.10.1"
   },
-  "packageManager": "pnpm@12.24.0"
+  "packageManager": "pnpm@12.24.0",
+  "engines": {
+    "node": "26.x",
+    "pnpm": "12.x"
+  }
 }
