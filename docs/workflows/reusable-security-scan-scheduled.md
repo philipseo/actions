@@ -29,6 +29,7 @@ permissions: {}
 jobs:
   security:
     permissions:
+      actions: read
       contents: read
       issues: write
     uses: philipseo/actions/.github/workflows/reusable-security-scan-scheduled.yml@<commit SHA> # <tag>
@@ -48,7 +49,7 @@ jobs:
 ## Results
 
 - Findings go to one open issue labeled `security-scan`, with severity, package, version and vulnerability ID for dependencies, and rule, file and line for secrets (the secret value is hidden). Severity follows the CVSS v3 ranges: Critical 9.0+, High 7.0–8.9, Medium 4.0–6.9, Low 0.1–3.9, Unknown without a score ([CVSS v3.1](https://www.first.org/cvss/v3.1/specification-document#Qualitative-Severity-Rating-Scale)).
-- While findings remain, each run updates the same issue. A run with no findings closes it, and the next findings open a new issue. The workflow finds its issue by a hidden marker in the body, so other issues with the same label are left alone. Report jobs run one at a time, and a run never overwrites a report from a newer run.
+- While findings remain, each run updates the same issue. A run with no findings closes it, and the next findings open a new issue. The workflow finds its issue by a hidden marker in the body, so other issues with the same label are left alone. Report jobs run one at a time, and a run skips the report when a newer run of the same workflow exists (`actions: read` is needed for this check).
 - With Discord set up, each run with findings posts counts per severity and a link to the issue.
 - If a scanner fails with a tool error (for example, no readable dependency file or a network error), the run fails and the issue is not changed.
 

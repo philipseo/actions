@@ -12,6 +12,7 @@ permissions:
 jobs:
   security:
     permissions:
+      actions: read
       contents: read
       issues: write
     uses: ./.github/workflows/reusable-security-scan-scheduled.yml
