@@ -2,6 +2,19 @@ name: Reusable Scheduled Security Scan
 
 on:
   workflow_call:
+    inputs:
+      language:
+        description: Language of the issue and the Discord message, en or ko.
+        type: string
+        default: en
+      discord-channel-id:
+        description: Discord channel ID. With DISCORD_BOT_TOKEN, findings are posted there.
+        type: string
+        default: ''
+    secrets:
+      DISCORD_BOT_TOKEN:
+        description: Discord bot token.
+        required: false
 
 permissions:
   contents: read
@@ -10,28 +23,218 @@ jobs:
   osv-scanner:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 공식 osv-scanner-action은 잠금 파일을 읽지 못한 경우(exit 128)도 통과로 바꿔서 실행 파일 이미지를 바로 쓴다
+    container:
+      image: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+    outputs:
+      found: ${{ steps.scan.outputs.found }}
+      workflow: ${{ steps.scan.outputs.workflow }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      # 공식 osv-scanner-action은 잠금 파일을 읽지 못한 경우(exit 128)도 통과로 바꿔서 실행 파일 이미지를 바로 쓴다
+      # exit 1만 취약 의존성 발견이고, 그 밖의 실패는 검사 오류라 보고하지 않는다
       - name: OSV-Scanner
-        uses: docker://ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+        id: scan
+        run: |
+          echo "workflow=${GITHUB_WORKFLOW_REF%"@$GITHUB_REF"}" >> "$GITHUB_OUTPUT"
+          /osv-scanner scan source -r --format json --output-file "$RUNNER_TEMP/osv.json" . && exit 0
+          code=$?
+          if [ "$code" -eq 1 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+
+      - name: Upload result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          args: scan source -r .
+          name: security-scan-osv
+          path: ${{ runner.temp }}/osv.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    container:
+      image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    outputs:
+      found: ${{ steps.scan.outputs.found }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
+      # gitleaks는 도구 오류도 exit 1이라 비밀값 발견은 exit 3으로 구분한다
       - name: gitleaks
-        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        id: scan
+        run: |
+          gitleaks dir --redact --verbose --exit-code 3 --report-format json --report-path "$RUNNER_TEMP/gitleaks.json" . && exit 0
+          code=$?
+          if [ "$code" -eq 3 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+
+      - name: Upload result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          args: dir --redact --verbose .
+          name: security-scan-gitleaks
+          path: ${{ runner.temp }}/gitleaks.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # 검사 도구가 오류로 끝난 실행에서는 이슈를 닫거나 고치지 않는다
+  report:
+    needs: [osv-scanner, gitleaks]
+    if: ${{ !cancelled() && (needs.osv-scanner.result == 'success' || needs.osv-scanner.outputs.found == 'true') && (needs.gitleaks.result == 'success' || needs.gitleaks.outputs.found == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      issues: write
+    # 같은 이슈를 두 실행이 동시에 만들거나 고치지 않게 한 번에 하나만 돈다
+    concurrency:
+      group: security-scan-report-${{ needs.osv-scanner.outputs.workflow }}
+      cancel-in-progress: false
+    steps:
+      - name: Download OSV-Scanner result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: security-scan-osv
+          path: ${{ runner.temp }}/scan/osv
+
+      - name: Download gitleaks result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: security-scan-gitleaks
+          path: ${{ runner.temp }}/scan/gitleaks
+
+      - name: Update issue
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LANGUAGE: ${{ inputs.language }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SCAN_DIR: ${{ runner.temp }}/scan
+          OSV_FOUND: ${{ needs.osv-scanner.outputs.found }}
+          LEAKS_FOUND: ${{ needs.gitleaks.outputs.found }}
+        run: |
+          set -euo pipefail
+          osv="${SCAN_DIR}/osv/osv.json"
+          leaks="${SCAN_DIR}/gitleaks/gitleaks.json"
+          report="${RUNNER_TEMP}/report.json"
+          # 다른 브랜치에서 수동으로 돌린 결과가 기본 브랜치의 보고를 덮어쓰지 않게 한다
+          default_branch=$(gh api "repos/${GH_REPO}" --jq .default_branch)
+          if [ "$GITHUB_REF" != "refs/heads/${default_branch}" ]; then
+            echo "::notice::The report is updated only by runs on the default branch"
+            exit 0
+          fi
+          workflow_id=$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}" --jq .workflow_id)
+          newest=$(gh api --method GET "repos/${GH_REPO}/actions/workflows/${workflow_id}/runs" \
+            -f "branch=${default_branch}" -f per_page=1 --jq '.workflow_runs[0].id')
+          if ! [[ "$workflow_id" =~ ^[0-9]+$ && "$newest" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not read the workflow runs"
+            exit 1
+          fi
+          if [ "$newest" -gt "$GITHUB_RUN_ID" ]; then
+            echo "::notice::A newer run of this workflow exists, so this run does not update the report"
+            exit 0
+          fi
+          # 호출 workflow마다 이슈를 따로 두어야 위의 최신 실행 확인과 범위가 맞는다
+          marker="<!-- philipseo/actions:security-scan workflow=${workflow_id} -->"
+          jq -n --arg lang "$LANGUAGE" --arg run "$RUN_URL" --arg marker "$marker" \
+            --arg osv_found "$OSV_FOUND" --arg leaks_found "$LEAKS_FOUND" \
+            --slurpfile osv "$osv" --slurpfile leaks "$leaks" '
+            def t($en; $ko): if $lang == "ko" then $ko else $en end;
+            def esc: tostring | gsub("[\r\n]+"; " ") | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("(?<c>[|`@\\[\\]*_#\\\\])"; "&#\(.c | explode[0]);");
+            def level: (tonumber? // 0) as $s
+              | if $s >= 9 then "Critical" elif $s >= 7 then "High" elif $s >= 4 then "Medium" elif $s > 0 then "Low" else "Unknown" end;
+            def fit($rows; $limit): reduce $rows[] as $r ({rows: [], size: 0};
+              if .size + ($r | length) + 1 > $limit then . else .rows += [$r] | .size += ($r | length) + 1 end);
+            if ($osv[0].results | type) != "array" or ($leaks[0] | type) != "array" then error("unexpected scan result format") else . end
+            | ["Critical", "High", "Medium", "Low", "Unknown"] as $order
+            | [$osv[0].results[].packages[]? | .package as $p | .groups[]?
+                | {level: (.max_severity | level), name: $p.name, version: $p.version, id: .ids[0]}]
+              | sort_by(.level as $l | ($order | index($l)), .name) as $vulns
+            | [$leaks[0][] | {rule: .RuleID, file: .File, line: .StartLine}] as $secrets
+            | if ($osv_found == "true" and ($vulns | length) == 0) or ($leaks_found == "true" and ($secrets | length) == 0)
+              then error("scanner reported findings but the result file has none") else . end
+            | [$order[] as $l | {level: $l, count: ([$vulns[] | select(.level == $l)] | length)} | select(.count > 0)] as $counts
+            | fit([$vulns[] | "| \(.level) | \(.name | esc) | \(.version | esc) | "
+                + (if (.id | test("\\A[A-Za-z0-9.:-]+\\z")) then "[\(.id)](https://osv.dev/\(.id | @uri))" else (.id | esc) end) + " |"]; 40000) as $v
+            | fit([$secrets[] | "| \(.rule | esc) | \(.file | esc) | \(.line | esc) |"]; 15000) as $s
+            | (($vulns | length) - ($v.rows | length) + ($secrets | length) - ($s.rows | length)) as $omitted
+            | {
+                total: (($vulns | length) + ($secrets | length)),
+                title: t("Security scan report"; "보안 검사 결과"),
+                closing: t("No findings in the latest scheduled scan: \($run)"; "최근 정기 검사에서 발견 사항이 없습니다: \($run)"),
+                superseded: t("Superseded by a newer security scan report."; "새 보안 검사 결과 이슈로 대체합니다."),
+                counts: ([$counts[] | "\(.level) \(.count)"] | join(" · ")),
+                vulns: ($vulns | length),
+                secrets: ($secrets | length),
+                body: ([
+                  $marker,
+                  t("Scheduled scan: [run](\($run))"; "정기 검사: [실행 기록](\($run))"),
+                  (if ($vulns | length) > 0 then
+                    "", "## \(t("Vulnerable dependencies"; "취약 의존성")) (\($vulns | length))", "",
+                    t("| Severity | Package | Version | Vulnerability |"; "| 심각도 | 패키지 | 버전 | 취약점 |"),
+                    "| --- | --- | --- | --- |", $v.rows[]
+                  else empty end),
+                  (if ($secrets | length) > 0 then
+                    "", "## \(t("Secrets"; "비밀값")) (\($secrets | length))", "",
+                    t("| Rule | File | Line |"; "| 규칙 | 파일 | 줄 |"),
+                    "| --- | --- | --- |", $s.rows[],
+                    "", t("Removing a leaked secret from the code is not enough. Revoke it and issue a new one."; "새어 나간 비밀값은 코드에서 지우는 것만으로는 부족합니다. 폐기하고 새로 발급하세요.")
+                  else empty end),
+                  (if $omitted > 0 then
+                    "", t("\($omitted) more findings are not shown. Download the full results from the run artifacts (kept for 30 days)."; "표에 싣지 못한 \($omitted)건이 더 있습니다. 전체 결과는 실행 기록의 artifact(30일 보관)에서 내려받습니다.")
+                  else empty end)
+                ] | join("\n"))
+              }' > "$report"
+
+          label=security-scan
+          issues=$(gh api --paginate "repos/${GH_REPO}/issues?labels=${label}&state=open&per_page=100" \
+            | jq -sc --arg marker "$marker" '[add // [] | .[] | select(.pull_request == null and ((.body // "") | contains($marker))) | .number] | sort')
+          total=$(jq -r .total "$report")
+          for number in $(jq -r '.[:-1][]' <<< "$issues"); do
+            gh issue close "$number" --comment "$(jq -r .superseded "$report")" > /dev/null
+          done
+          number=$(jq -r '.[-1] // empty' <<< "$issues")
+          if [ "$total" -eq 0 ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "$(jq -r .closing "$report")" > /dev/null; fi
+            exit 0
+          fi
+          jq -r .body "$report" > "${RUNNER_TEMP}/body.md"
+          gh label create "$label" --color B60205 --force > /dev/null
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "${RUNNER_TEMP}/body.md" > /dev/null
+            url=$(gh issue view "$number" --json url -q .url)
+          else
+            url=$(gh issue create --title "$(jq -r .title "$report")" --label "$label" --body-file "${RUNNER_TEMP}/body.md")
+          fi
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "summary<<${delimiter}"
+            jq -r --arg lang "$LANGUAGE" --arg repo "$GH_REPO" --arg url "$url" '
+              def t($en; $ko): if $lang == "ko" then $ko else $en end;
+              [
+                t("🚨 **\($repo)** scheduled security scan"; "🚨 **\($repo)** 정기 보안 검사"),
+                (select(.vulns > 0) | t("Vulnerable dependencies: \(.vulns) — \(.counts)"; "취약 의존성 \(.vulns)건 — \(.counts)")),
+                (select(.secrets > 0) | t("Secrets: \(.secrets)"; "비밀값 \(.secrets)건")),
+                t("[Details](<\($url)>)"; "[자세히 보기](<\($url)>)")
+              ] | join("\n")' "$report"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Discord
+        if: ${{ steps.issue.outputs.summary != '' }}
+        # `$/`는 실행 중인 커밋의 action이라 다른 코드로 바뀌지 않는다
+        uses: $/actions/discord-notify # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
+        with:
+          bot-token: ${{ secrets.DISCORD_BOT_TOKEN }}
+          channel-id: ${{ inputs.discord-channel-id }}
+          content: ${{ steps.issue.outputs.summary }}

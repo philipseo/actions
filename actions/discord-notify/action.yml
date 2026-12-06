@@ -1,0 +1,34 @@
+name: Discord notify
+description: Post a message to a Discord channel as a bot. Does nothing when bot-token or channel-id is empty.
+
+inputs:
+  bot-token:
+    description: Discord bot token. Pass it from a secret.
+    required: false
+    default: ''
+  channel-id:
+    description: ID of the Discord channel to post to.
+    required: false
+    default: ''
+  content:
+    description: Message text in Discord markdown. Text longer than 2,000 characters is cut. It is passed through an environment variable, so keep it well under 128 KiB in UTF-8.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Send to Discord
+      if: ${{ inputs.bot-token != '' && inputs.channel-id != '' }}
+      shell: bash
+      env:
+        BOT_TOKEN: ${{ inputs.bot-token }}
+        CHANNEL_ID: ${{ inputs.channel-id }}
+        CONTENT: ${{ inputs.content }}
+      # 본문의 @everyone 같은 문구가 채널 전체 멘션으로 울리지 않게 한다
+      run: |
+        jq -n --arg c "$CONTENT" '{content: (if ($c | length) > 2000 then $c[0:1999] + "…" else $c end), allowed_mentions: {parse: []}, flags: 4}' \
+          | curl -fsS --retry 3 \
+            -H "Authorization: Bot ${BOT_TOKEN}" \
+            -H 'Content-Type: application/json' \
+            -H 'User-Agent: DiscordBot (https://github.com/philipseo/actions, 1)' \
+            -d @- "https://discord.com/api/v10/channels/${CHANNEL_ID}/messages" > /dev/null

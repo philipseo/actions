@@ -11,4 +11,12 @@ permissions:
 
 jobs:
   security:
+    permissions:
+      actions: read
+      contents: read
+      issues: write
     uses: ./.github/workflows/reusable-security-scan-scheduled.yml
+    with:
+      discord-channel-id: ${{ vars.DISCORD_CHANNEL_ID }}
+    secrets:
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
