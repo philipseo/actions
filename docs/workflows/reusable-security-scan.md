@@ -1,20 +1,22 @@
-# 보안 검사 (`reusable-security-scan.yml`)
+# Security scan (`reusable-security-scan.yml`)
 
-PR마다 네 가지 도구로 검사하고, 문제가 있으면 체크가 실패합니다. gitleaks·OSV-Scanner·Semgrep은 PR이 새로 들여온 문제만 보고, zizmor는 저장소의 workflow 전체를 봅니다.
+[English](reusable-security-scan.md) | [한국어](reusable-security-scan.ko.md)
 
-| job                    | 도구                                                 | 실패하는 경우                                                       |
-| ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
-| `zizmor`               | [zizmor](https://docs.zizmor.sh)                     | `.github/` workflow·action 전체에 중간 이상 결함(원래 있던 것 포함) |
-| `gitleaks`             | [gitleaks](https://github.com/gitleaks/gitleaks)     | PR 커밋(merge 커밋 포함)에 비밀값                                   |
-| `osv-scanner`          | [OSV-Scanner](https://google.github.io/osv-scanner/) | 잠금 파일에 기준 브랜치에 없던 취약 의존성                          |
-| `osv-scanner-lockfile` | OSV-Scanner                                          | PR 코드에서 잠금 파일을 찾지 못하거나 읽지 못함                     |
-| `semgrep`              | [Semgrep](https://semgrep.dev) `p/default`           | 바뀐 파일에 새 코드 패턴 발견                                       |
+Runs four tools on every pull request and fails the check when they find a problem. gitleaks, OSV-Scanner and Semgrep look only at problems the pull request introduces. zizmor looks at every workflow in the repository.
 
-zizmor·OSV-Scanner·Semgrep 발견은 PR의 Files changed 화면에 해당 줄로 표시되고, gitleaks는 job 로그에 규칙·파일·커밋이 나옵니다.
+| Job                    | Tool                                                 | Fails when                                                                                       |
+| ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `zizmor`               | [zizmor](https://docs.zizmor.sh)                     | Any workflow or action under `.github/` has a medium or higher finding (including existing ones) |
+| `gitleaks`             | [gitleaks](https://github.com/gitleaks/gitleaks)     | A secret is in the pull request commits (including merge commits)                                |
+| `osv-scanner`          | [OSV-Scanner](https://google.github.io/osv-scanner/) | A lockfile has a vulnerable dependency that the base branch does not have                        |
+| `osv-scanner-lockfile` | OSV-Scanner                                          | No lockfile can be found or read in the pull request code                                        |
+| `semgrep`              | [Semgrep](https://semgrep.dev) `p/default`           | A changed file has a new code pattern finding                                                    |
 
-## 쓰는 법
+zizmor, OSV-Scanner and Semgrep findings appear on the matching lines in the pull request's Files changed view. gitleaks prints the rule, file and commit in the job log.
 
-저장소의 PR workflow에 아래 job을 넣습니다. 파일이 없으면 `.github/workflows/security.yml`로 만듭니다. 호출 job에 세 권한이 모두 있어야 합니다(OSV-Scanner 공식 workflow가 선언하고, 중첩 workflow는 호출한 job보다 권한을 넓힐 수 없습니다).
+## Usage
+
+Add the job below to the repository's pull request workflow. If there is none, create `.github/workflows/security.yml`. The caller job needs all three permissions (the official OSV-Scanner workflow declares them, and a nested workflow cannot get more permissions than the job that calls it).
 
 ```yaml
 name: Security
@@ -30,21 +32,21 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<태그의 커밋 SHA> # v0.3.0
+    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<commit SHA of the tag> # v0.3.0
 ```
 
-`<태그의 커밋 SHA>`는 `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`로 확인합니다. 태그만 쓰면 zizmor가 고정되지 않은 참조로 실패시킵니다. [Renovate 공용 설정](../renovate.ko.md)을 쓰면 새 릴리스 때 SHA를 갱신하는 PR이 옵니다.
+Get `<commit SHA of the tag>` with `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`. With a tag alone, zizmor fails the check for an unpinned reference. With the [Renovate preset](../renovate.md), a pull request that updates the SHA arrives with each new release.
 
-## 필수 체크
+## Required checks
 
-체크 이름은 `<호출 job id> / <job>`입니다. 위 예시라면 `security / zizmor`, `security / gitleaks`, `security / osv-scanner / osv-scan`, `security / osv-scanner-lockfile`, `security / semgrep`입니다. 호출 job id나 이 workflow의 job 이름이 바뀌면 필수 체크도 새 이름으로 바꿔야 합니다. 바꾸지 않으면 PR이 옛 이름의 결과를 계속 기다립니다.
+Check names are `<caller job id> / <job>`. In the example above they are `security / zizmor`, `security / gitleaks`, `security / osv-scanner / osv-scan`, `security / osv-scanner-lockfile` and `security / semgrep`. If the caller job id or a job name in this workflow changes, update the required checks to the new names. Otherwise pull requests keep waiting for results under the old names.
 
-## 한계
+## Limitations
 
-- `pull_request` 이벤트에서만 동작합니다.
-- 잠금 파일이 없는 저장소는 `osv-scanner-lockfile`이 실패합니다. 첫 잠금 파일을 추가하는 PR은 그 잠금 파일의 취약 의존성을 모두 새 것으로 봅니다.
-- `osv-scanner`는 기준 쪽을 base SHA가 아니라 브랜치 이름으로 가져옵니다. 실행 사이 base가 바뀌면 이미 고친 취약점을 새 것으로 잡을 수 있습니다(PR을 최신 base로 갱신하면 풀림).
-- `semgrep`의 `p/default`에는 Rust 규칙이 적어 Rust 코드는 거의 검사하지 않습니다. 파일 일부를 파싱하지 못하면 경고만 내고 통과합니다.
-- 직접 실행하는 job은 10분이 넘으면 취소됩니다. `osv-scanner`(공식 workflow)에는 이 제한이 적용되지 않고 GitHub 기본값(360분)을 따릅니다.
-- 줄 표시는 한 단계에 오류 10개·경고 10개까지만 보입니다. 나머지는 job 로그에서 봅니다.
-- 체크가 실패해도 merge는 막지 않습니다. 막으려면 위 «필수 체크»대로 지정합니다.
+- Works only on the `pull_request` event.
+- In a repository without a lockfile, `osv-scanner-lockfile` fails. A pull request that adds the first lockfile treats every vulnerable dependency in it as new.
+- `osv-scanner` checks out the base side by branch name, not by base SHA. If the base changes between runs, it can report an already fixed vulnerability as new (updating the pull request to the latest base resolves it).
+- Semgrep's `p/default` has few Rust rules, so Rust code is barely checked. If part of a file cannot be parsed, it only warns and passes.
+- Jobs that run directly are cancelled after 10 minutes. `osv-scanner` (the official workflow) is not covered by this limit and follows the GitHub default (360 minutes).
+- Line annotations show up to 10 errors and 10 warnings per step. See the job log for the rest.
+- A failing check does not block merging. To block it, set the checks as described in Required checks.
