@@ -18,7 +18,7 @@ name: Scheduled Security Scan
 
 on:
   schedule:
-    - cron: '17 8 * * *'
+    - cron: '15 8 * * *'
       timezone: 'Asia/Seoul'
   workflow_dispatch:
 
@@ -32,7 +32,7 @@ jobs:
 ```
 
 - `<커밋 SHA>`와 `<태그>`를 얻는 방법은 [PR 검사 문서](reusable-security-scan.ko.md#쓰는-법)와 같습니다.
-- 정각에는 실행이 늦어지거나 빠질 수 있어 17분에 돌립니다([schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
+- `cron`과 `timezone`은 원하는 시간에 맞춰 바꿔 씁니다. 매시 정각은 GitHub Actions 부하가 몰려 실행이 늦어지거나 빠질 수 있으니 피합니다([schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 - `workflow_dispatch`를 두면 Actions 탭에서 바로 실행해 볼 수 있습니다.
 
 ## 알림
