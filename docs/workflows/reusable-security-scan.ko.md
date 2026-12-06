@@ -19,7 +19,7 @@ zizmor·OSV-Scanner·Semgrep 발견은 PR의 Files changed 화면에 해당 줄�
 저장소의 PR workflow에 아래 job을 넣습니다. 파일이 없으면 `.github/workflows/security.yml`로 만듭니다. 호출 job에 세 권한이 모두 있어야 합니다(OSV-Scanner 공식 workflow가 선언하고, 중첩 workflow는 호출한 job보다 권한을 넓힐 수 없습니다).
 
 ```yaml
-name: Security
+name: Security Scan
 
 on:
   pull_request:
@@ -32,10 +32,17 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<태그의 커밋 SHA> # v0.3.0
+    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<커밋 SHA> # <태그>
 ```
 
-`<태그의 커밋 SHA>`는 `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`로 확인합니다. 태그만 쓰면 zizmor가 고정되지 않은 참조로 실패시킵니다. [Renovate 공용 설정](../renovate.ko.md)을 쓰면 새 릴리스 때 SHA를 갱신하는 PR이 옵니다.
+최신 릴리스의 커밋 SHA로 고정하고 태그는 주석으로 남깁니다. 아래 명령이 둘을 함께 출력합니다.
+
+```sh
+tag=$(gh release view -R philipseo/actions --json tagName -q .tagName)
+echo "$(gh api "repos/philipseo/actions/commits/$tag" -q .sha) # $tag"
+```
+
+태그만 쓰면 zizmor가 고정되지 않은 참조로 실패시킵니다. [Renovate 공용 설정](../renovate.ko.md)을 쓰면 새 릴리스 때 SHA를 갱신하는 PR이 옵니다.
 
 ## 필수 체크
 

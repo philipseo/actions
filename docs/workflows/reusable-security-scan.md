@@ -19,7 +19,7 @@ zizmor, OSV-Scanner and Semgrep findings appear on the matching lines in the pul
 Add the job below to the repository's pull request workflow. If there is none, create `.github/workflows/security.yml`. The caller job needs all three permissions (the official OSV-Scanner workflow declares them, and a nested workflow cannot get more permissions than the job that calls it).
 
 ```yaml
-name: Security
+name: Security Scan
 
 on:
   pull_request:
@@ -32,10 +32,17 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<commit SHA of the tag> # v0.3.0
+    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<commit SHA> # <tag>
 ```
 
-Get `<commit SHA of the tag>` with `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`. With a tag alone, zizmor fails the check for an unpinned reference. With the [Renovate preset](../renovate.md), a pull request that updates the SHA arrives with each new release.
+Pin the commit SHA of the latest release and keep the tag as a comment. This prints both:
+
+```sh
+tag=$(gh release view -R philipseo/actions --json tagName -q .tagName)
+echo "$(gh api "repos/philipseo/actions/commits/$tag" -q .sha) # $tag"
+```
+
+With a tag alone, zizmor fails the check for an unpinned reference. With the [Renovate preset](../renovate.md), a pull request that updates the SHA arrives with each new release.
 
 ## Required checks
 

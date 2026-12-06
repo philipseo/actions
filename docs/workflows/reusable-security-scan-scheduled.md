@@ -28,9 +28,10 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: philipseo/actions/.github/workflows/reusable-security-scan-scheduled.yml@<태그의 커밋 SHA> # v0.3.0
+    uses: philipseo/actions/.github/workflows/reusable-security-scan-scheduled.yml@<커밋 SHA> # <태그>
 ```
 
+- `<커밋 SHA>`와 `<태그>`를 얻는 방법은 [PR 검사 문서](reusable-security-scan.ko.md#쓰는-법)와 같습니다.
 - 정각에는 실행이 늦어지거나 빠질 수 있어 17분에 돌립니다([schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 - `workflow_dispatch`를 두면 Actions 탭에서 바로 실행해 볼 수 있습니다.
 
