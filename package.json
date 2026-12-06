@@ -1,6 +1,6 @@
 {
   "name": "@philipseo/actions",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "description": "Reusable GitHub Actions workflows and Renovate presets for personal projects",
   "homepage": "https://github.com/philipseo/actions",
