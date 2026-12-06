@@ -2,6 +2,10 @@ name: Reusable Scheduled Security Scan
 
 on:
   workflow_call:
+    secrets:
+      DISCORD_WEBHOOK_URL:
+        description: Discord webhook URL. When set, findings are posted to Discord.
+        required: false
 
 permissions:
   contents: read
@@ -10,28 +14,56 @@ jobs:
   osv-scanner:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 공식 osv-scanner-action은 잠금 파일을 읽지 못한 경우(exit 128)도 통과로 바꿔서 실행 파일 이미지를 바로 쓴다
+    container:
+      image: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+    outputs:
+      found: ${{ steps.scan.outputs.found }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      # 공식 osv-scanner-action은 잠금 파일을 읽지 못한 경우(exit 128)도 통과로 바꿔서 실행 파일 이미지를 바로 쓴다
+      # exit 1만 취약 의존성 발견이고, 그 밖의 실패는 검사 오류라 Discord로 보내지 않는다
       - name: OSV-Scanner
-        uses: docker://ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
-        with:
-          args: scan source -r .
+        id: scan
+        run: |
+          /osv-scanner scan source -r . && exit 0
+          code=$?
+          if [ "$code" -eq 1 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
 
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    container:
+      image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    outputs:
+      found: ${{ steps.scan.outputs.found }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
+      # gitleaks는 도구 오류도 exit 1이라 비밀값 발견은 exit 3으로 구분한다
       - name: gitleaks
-        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        id: scan
+        run: |
+          gitleaks dir --redact --verbose --exit-code 3 . && exit 0
+          code=$?
+          if [ "$code" -eq 3 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+
+  notify:
+    needs: [osv-scanner, gitleaks]
+    if: ${{ !cancelled() && (needs.osv-scanner.outputs.found == 'true' || needs.gitleaks.outputs.found == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Discord
+        uses: $/actions/discord-notify
         with:
-          args: dir --redact --verbose .
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          content: "❗ ${{ github.repository }} scheduled security scan found ${{ needs.osv-scanner.outputs.found == 'true' && 'vulnerable dependencies' || '' }}${{ needs.osv-scanner.outputs.found == 'true' && needs.gitleaks.outputs.found == 'true' && ' and ' || '' }}${{ needs.gitleaks.outputs.found == 'true' && 'secrets' || '' }}: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

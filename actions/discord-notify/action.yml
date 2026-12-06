@@ -1,0 +1,25 @@
+name: Discord notify
+description: Send a message to a Discord channel through a webhook. Does nothing when webhook-url is empty.
+
+inputs:
+  webhook-url:
+    description: Discord webhook URL. Pass it from a secret.
+    required: false
+    default: ''
+  content:
+    description: Message text. Text longer than 2,000 characters is cut.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Send to Discord
+      if: ${{ inputs.webhook-url != '' }}
+      shell: bash
+      env:
+        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        CONTENT: ${{ inputs.content }}
+      # 본문의 @everyone 같은 문구가 채널 전체 멘션으로 울리지 않게 allowed_mentions를 비운다
+      run: |
+        jq -n --arg c "$CONTENT" '{content: (if ($c | length) > 2000 then $c[0:1999] + "…" else $c end), allowed_mentions: {parse: []}}' \
+          | curl -fsS --retry 3 -H 'Content-Type: application/json' -d @- "$WEBHOOK_URL"

@@ -12,3 +12,5 @@ permissions:
 jobs:
   security:
     uses: ./.github/workflows/reusable-security-scan-scheduled.yml
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

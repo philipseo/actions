@@ -31,16 +31,20 @@ jobs:
     permissions:
       contents: read
     uses: philipseo/actions/.github/workflows/reusable-security-scan-scheduled.yml@<commit SHA> # <tag>
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 ```
 
 - Get `<commit SHA>` and `<tag>` the same way as in the [pull request scan docs](reusable-security-scan.md#usage).
 - Change `cron` and `timezone` to the time you want. Avoid the top of the hour: GitHub Actions load peaks then, and runs can be delayed or dropped ([schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 - With `workflow_dispatch`, you can run it right away from the Actions tab.
+- `DISCORD_WEBHOOK_URL` is optional. Remove the `secrets` block if you do not use Discord.
 
 ## Notifications
 
 - Failure notifications for scheduled runs go to the person who last changed the cron in that workflow file. If a disabled schedule is re-enabled, they go to the person who re-enabled it. How you receive them (email or on GitHub) follows your account notification settings ([notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)).
 - Until the problem is fixed, every run sends a failure notification.
+- With `DISCORD_WEBHOOK_URL`, the `notify` job also posts to Discord, but only when `osv-scanner` finds vulnerable dependencies (exit 1) or `gitleaks` finds secrets. Tool errors, such as an unreadable lockfile or a network error, fail the run without a Discord message. The message uses [Discord notify](../../actions/discord-notify/README.md).
 
 ## Limitations
 

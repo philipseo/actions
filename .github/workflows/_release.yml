@@ -56,3 +56,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
         run: gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
+
+      - name: Release notes
+        id: notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "content<<${delimiter}"
+            gh release view "v${VERSION}" --json url,body -q '"📦 \(.url)\n\n\(.body)"'
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Send release notes to Discord
+        uses: $/actions/discord-notify
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          content: ${{ steps.notes.outputs.content }}
