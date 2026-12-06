@@ -60,7 +60,7 @@ jobs:
     needs: [osv-scanner, gitleaks]
     if: ${{ !cancelled() && (needs.osv-scanner.outputs.found == 'true' || needs.gitleaks.outputs.found == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Discord
         uses: $/actions/discord-notify

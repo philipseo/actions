@@ -4,10 +4,10 @@
 
 Composite action that posts a message to a Discord channel through a webhook. When `webhook-url` is empty it does nothing, so a workflow can make Discord optional.
 
-| Input         | Required | Description                                                                 |
-| ------------- | -------- | --------------------------------------------------------------------------- |
-| `webhook-url` | No       | Discord webhook URL. Pass it from a secret.                                 |
-| `content`     | Yes      | Message text. Text longer than 2,000 characters (the Discord limit) is cut. |
+| Input         | Required | Description                                                                                                                                                                                                                                    |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `webhook-url` | No       | Discord webhook URL. Pass it from a secret.                                                                                                                                                                                                    |
+| `content`     | Yes      | Message text. Text longer than 2,000 characters (the Discord limit) is cut. It is passed through an environment variable, so keep it under 128 KiB (the Linux limit for one variable); trim long text such as release notes before passing it. |
 
 Mentions in the message, such as `@everyone`, do not notify anyone.
 

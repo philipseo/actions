@@ -7,7 +7,7 @@ inputs:
     required: false
     default: ''
   content:
-    description: Message text. Text longer than 2,000 characters is cut.
+    description: Message text. Text longer than 2,000 characters is cut. It is passed through an environment variable, so keep it under 128 KiB.
     required: true
 
 runs:

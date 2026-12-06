@@ -67,7 +67,7 @@ jobs:
           delimiter="EOF_$(openssl rand -hex 16)"
           {
             echo "content<<${delimiter}"
-            gh release view "v${VERSION}" --json url,body -q '"📦 \(.url)\n\n\(.body)"'
+            gh release view "v${VERSION}" --json url,body -q '"📦 \(.url)\n\n\(.body)" | .[0:4000]'
             echo "${delimiter}"
           } >> "$GITHUB_OUTPUT"
 
