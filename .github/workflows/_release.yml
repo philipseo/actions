@@ -72,7 +72,7 @@ jobs:
               [.body | split("\n")[] | rtrimstr("\r")
                 | capture("^\\* (?<title>.+) by @\\S+ in (?<url>https://\\S+/pull/(?<number>[0-9]+))$")
                 | "- \(if (.title | length) > 100 then .title[:99] + "…" else .title end) ([#\(.number)](<\(.url)>))"] as $lines
-              | "📦 **v\($version)** released" as $head
+              | "## 📦 v\($version) released" as $head
               | "[Release notes](<\(.url)>)" as $foot
               | (reduce $lines[:10][] as $l ([]; if ([.[], $head, $foot, $l] | join("\n") | length) > 1950 then . else . + [$l] end)) as $shown
               | (($lines | length) - ($shown | length)) as $rest
