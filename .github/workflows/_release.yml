@@ -69,13 +69,14 @@ jobs:
           {
             echo "content<<${delimiter}"
             gh release view "v${VERSION}" --json url,body | jq -r --arg version "$VERSION" '
-              [.body | split("\n")[] | capture("^\\* (?<title>.+) by @\\S+ in (?<url>https://\\S+/pull/(?<number>[0-9]+))$")] as $prs
-              | [
-                  "📦 **v\($version)** released",
-                  ($prs[:10][] | "- \(.title) ([#\(.number)](<\(.url)>))"),
-                  (if ($prs | length) > 10 then "- … and \(($prs | length) - 10) more" else empty end),
-                  "[Release notes](<\(.url)>)"
-                ] | join("\n")'
+              [.body | split("\n")[] | rtrimstr("\r")
+                | capture("^\\* (?<title>.+) by @\\S+ in (?<url>https://\\S+/pull/(?<number>[0-9]+))$")
+                | "- \(if (.title | length) > 100 then .title[:99] + "…" else .title end) ([#\(.number)](<\(.url)>))"] as $lines
+              | "📦 **v\($version)** released" as $head
+              | "[Release notes](<\(.url)>)" as $foot
+              | (reduce $lines[:10][] as $l ([]; if ([.[], $head, $foot, $l] | join("\n") | length) > 1950 then . else . + [$l] end)) as $shown
+              | (($lines | length) - ($shown | length)) as $rest
+              | [$head, $shown[], (if $rest > 0 then "- … and \($rest) more" else empty end), $foot] | join("\n")'
             echo "${delimiter}"
           } >> "$GITHUB_OUTPUT"
 
