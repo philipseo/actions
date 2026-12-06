@@ -48,7 +48,7 @@ jobs:
 ## Results
 
 - Findings go to one open issue labeled `security-scan`, with severity, package, version and vulnerability ID for dependencies, and rule, file and line for secrets (the secret value is hidden). Severity follows the CVSS v3 ranges: Critical 9.0+, High 7.0–8.9, Medium 4.0–6.9, Low 0.1–3.9, Unknown without a score ([CVSS v3.1](https://www.first.org/cvss/v3.1/specification-document#Qualitative-Severity-Rating-Scale)).
-- While findings remain, each run updates the same issue. A run with no findings closes it, and the next findings open a new issue.
+- While findings remain, each run updates the same issue. A run with no findings closes it, and the next findings open a new issue. The workflow finds its issue by a hidden marker in the body, so other issues with the same label are left alone. Report jobs run one at a time, and a run never overwrites a report from a newer run.
 - With Discord set up, each run with findings posts counts per severity and a link to the issue.
 - If a scanner fails with a tool error (for example, no readable dependency file or a network error), the run fails and the issue is not changed.
 
@@ -62,6 +62,6 @@ jobs:
 - In public repositories, scheduled runs are disabled automatically after 60 days without activity.
 - In a repository with no dependency file OSV-Scanner can read, such as a lockfile or an SBOM, `osv-scanner` fails.
 - Each job is cancelled after 10 minutes.
-- The issue lists up to 200 rows per table. The rest are in the run log.
+- If the tables would make the issue too long, the rest are left out and the issue says how many. The full results are in the run artifacts `security-scan-osv` and `security-scan-gitleaks`, kept for 30 days.
 - In a public repository, anyone can read the issue, including where a secret was found. Public run logs show the same.
 - `gitleaks` checks only current files. Secrets deleted from current files but still present in earlier commits are not checked.

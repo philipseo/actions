@@ -24,7 +24,7 @@ runs:
         BOT_TOKEN: ${{ inputs.bot-token }}
         CHANNEL_ID: ${{ inputs.channel-id }}
         CONTENT: ${{ inputs.content }}
-      # allowed_mentions를 비워 본문의 @everyone이 울리지 않게 하고, flags 4(SUPPRESS_EMBEDS)로 링크 미리보기를 끈다
+      # 본문의 @everyone 같은 문구가 채널 전체 멘션으로 울리지 않게 한다
       run: |
         jq -n --arg c "$CONTENT" '{content: (if ($c | length) > 2000 then $c[0:1999] + "…" else $c end), allowed_mentions: {parse: []}, flags: 4}' \
           | curl -fsS --retry 3 \

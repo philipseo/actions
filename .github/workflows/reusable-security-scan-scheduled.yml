@@ -47,10 +47,10 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: osv
+          name: security-scan-osv
           path: ${{ runner.temp }}/osv.json
           if-no-files-found: ignore
-          retention-days: 1
+          retention-days: 30
 
   gitleaks:
     runs-on: ubuntu-latest
@@ -78,10 +78,10 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: gitleaks
+          name: security-scan-gitleaks
           path: ${{ runner.temp }}/gitleaks.json
           if-no-files-found: ignore
-          retention-days: 1
+          retention-days: 30
 
   # 검사 도구가 오류로 끝난 실행에서는 이슈를 닫거나 고치지 않는다
   report:
@@ -91,12 +91,22 @@ jobs:
     timeout-minutes: 10
     permissions:
       issues: write
+    # 같은 이슈를 두 실행이 동시에 만들거나 고치지 않게 한 번에 하나만 돈다
+    concurrency:
+      group: security-scan-report-${{ github.repository }}
+      cancel-in-progress: false
     steps:
-      - name: Download results
+      - name: Download OSV-Scanner result
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: ${{ runner.temp }}/scan
-          merge-multiple: true
+          name: security-scan-osv
+          path: ${{ runner.temp }}/scan/osv
+
+      - name: Download gitleaks result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: security-scan-gitleaks
+          path: ${{ runner.temp }}/scan/gitleaks
 
       - name: Update issue
         id: issue
@@ -106,56 +116,81 @@ jobs:
           LANGUAGE: ${{ inputs.language }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SCAN_DIR: ${{ runner.temp }}/scan
+          OSV_FOUND: ${{ needs.osv-scanner.outputs.found }}
+          LEAKS_FOUND: ${{ needs.gitleaks.outputs.found }}
         run: |
           set -euo pipefail
-          osv="${SCAN_DIR}/osv.json"
-          leaks="${SCAN_DIR}/gitleaks.json"
-          if [ ! -s "$osv" ] || [ ! -s "$leaks" ]; then
-            echo "::error::Scan results are missing"
-            exit 1
-          fi
+          osv="${SCAN_DIR}/osv/osv.json"
+          leaks="${SCAN_DIR}/gitleaks/gitleaks.json"
+          marker="<!-- philipseo/actions:security-scan -->"
           report="${RUNNER_TEMP}/report.json"
-          jq -n --arg lang "$LANGUAGE" --arg run "$RUN_URL" --slurpfile osv "$osv" --slurpfile leaks "$leaks" '
+          jq -n --arg lang "$LANGUAGE" --arg run "$RUN_URL" --arg marker "$marker" --argjson run_id "$GITHUB_RUN_ID" \
+            --arg osv_found "$OSV_FOUND" --arg leaks_found "$LEAKS_FOUND" \
+            --slurpfile osv "$osv" --slurpfile leaks "$leaks" '
             def t($en; $ko): if $lang == "ko" then $ko else $en end;
+            def esc: tostring | gsub("[\r\n]+"; " ") | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")
+              | gsub("(?<c>[|`@\\[\\]*_#\\\\])"; "&#\(.c | explode[0]);");
             def level: (tonumber? // 0) as $s
               | if $s >= 9 then "Critical" elif $s >= 7 then "High" elif $s >= 4 then "Medium" elif $s > 0 then "Low" else "Unknown" end;
-            ["Critical", "High", "Medium", "Low", "Unknown"] as $order
-            | [$osv[0].results[]?.packages[]? | .package as $p | .groups[]?
+            def fit($rows; $limit): reduce $rows[] as $r ({rows: [], size: 0};
+              if .size + ($r | length) + 1 > $limit then . else .rows += [$r] | .size += ($r | length) + 1 end);
+            if ($osv[0].results | type) != "array" or ($leaks[0] | type) != "array" then error("unexpected scan result format") else . end
+            | ["Critical", "High", "Medium", "Low", "Unknown"] as $order
+            | [$osv[0].results[].packages[]? | .package as $p | .groups[]?
                 | {level: (.max_severity | level), name: $p.name, version: $p.version, id: .ids[0]}]
               | sort_by(.level as $l | ($order | index($l)), .name) as $vulns
-            | [$leaks[0][]? | {rule: .RuleID, file: .File, line: .StartLine}] as $secrets
+            | [$leaks[0][] | {rule: .RuleID, file: .File, line: .StartLine}] as $secrets
+            | if ($osv_found == "true" and ($vulns | length) == 0) or ($leaks_found == "true" and ($secrets | length) == 0)
+              then error("scanner reported findings but the result file has none") else . end
             | [$order[] as $l | {level: $l, count: ([$vulns[] | select(.level == $l)] | length)} | select(.count > 0)] as $counts
+            | fit([$vulns[] | "| \(.level) | \(.name | esc) | \(.version | esc) | "
+                + (if (.id | test("^[A-Za-z0-9.:-]+$")) then "[\(.id)](https://osv.dev/\(.id | @uri))" else (.id | esc) end) + " |"]; 40000) as $v
+            | fit([$secrets[] | "| \(.rule | esc) | \(.file | esc) | \(.line | esc) |"]; 15000) as $s
+            | (($vulns | length) - ($v.rows | length) + ($secrets | length) - ($s.rows | length)) as $omitted
             | {
                 total: (($vulns | length) + ($secrets | length)),
                 title: t("Security scan report"; "보안 검사 결과"),
                 closing: t("No findings in the latest scheduled scan: \($run)"; "최근 정기 검사에서 발견 사항이 없습니다: \($run)"),
+                superseded: t("Superseded by a newer security scan report."; "새 보안 검사 결과 이슈로 대체합니다."),
                 counts: ([$counts[] | "\(.level) \(.count)"] | join(" · ")),
                 vulns: ($vulns | length),
                 secrets: ($secrets | length),
                 body: ([
+                  $marker, "<!-- run_id=\($run_id) -->",
                   t("Scheduled scan: [run](\($run))"; "정기 검사: [실행 기록](\($run))"),
                   (if ($vulns | length) > 0 then
                     "", "## \(t("Vulnerable dependencies"; "취약 의존성")) (\($vulns | length))", "",
                     t("| Severity | Package | Version | Vulnerability |"; "| 심각도 | 패키지 | 버전 | 취약점 |"),
-                    "| --- | --- | --- | --- |",
-                    ($vulns[:200][] | "| \(.level) | \(.name) | \(.version) | [\(.id)](https://osv.dev/\(.id)) |")
+                    "| --- | --- | --- | --- |", $v.rows[]
                   else empty end),
                   (if ($secrets | length) > 0 then
                     "", "## \(t("Secrets"; "비밀값")) (\($secrets | length))", "",
                     t("| Rule | File | Line |"; "| 규칙 | 파일 | 줄 |"),
-                    "| --- | --- | --- |",
-                    ($secrets[:200][] | "| \(.rule) | `\(.file)` | \(.line) |"),
-                    "",
-                    t("Removing a leaked secret from the code is not enough. Revoke it and issue a new one."; "새어 나간 비밀값은 코드에서 지우는 것만으로는 부족합니다. 폐기하고 새로 발급하세요.")
+                    "| --- | --- | --- |", $s.rows[],
+                    "", t("Removing a leaked secret from the code is not enough. Revoke it and issue a new one."; "새어 나간 비밀값은 코드에서 지우는 것만으로는 부족합니다. 폐기하고 새로 발급하세요.")
+                  else empty end),
+                  (if $omitted > 0 then
+                    "", t("\($omitted) more findings are not shown. Download the full results from the run artifacts (kept for 30 days)."; "표에 싣지 못한 \($omitted)건이 더 있습니다. 전체 결과는 실행 기록의 artifact(30일 보관)에서 내려받습니다.")
                   else empty end)
                 ] | join("\n"))
               }' > "$report"
 
           label=security-scan
+          issues=$(gh issue list --label "$label" --state open --limit 100 --json number,body \
+            | jq -c --arg marker "$marker" '[.[] | select(.body | contains($marker))
+                | {number, run_id: ((.body | capture("<!-- run_id=(?<id>[0-9]+) -->").id // "0") | tonumber)}] | sort_by(.number)')
+          latest_run=$(jq -r 'map(.run_id) | max // 0' <<< "$issues")
+          if [ "$latest_run" -gt "$GITHUB_RUN_ID" ]; then
+            echo "::notice::A newer run already updated the report"
+            exit 0
+          fi
           total=$(jq -r .total "$report")
-          number=$(gh issue list --label "$label" --state open --json number -q '.[0].number // empty')
+          for number in $(jq -r '.[:-1][].number' <<< "$issues"); do
+            gh issue close "$number" --comment "$(jq -r .superseded "$report")" > /dev/null
+          done
+          number=$(jq -r '.[-1].number // empty' <<< "$issues")
           if [ "$total" -eq 0 ]; then
-            if [ -n "$number" ]; then gh issue close "$number" --comment "$(jq -r .closing "$report")"; fi
+            if [ -n "$number" ]; then gh issue close "$number" --comment "$(jq -r .closing "$report")" > /dev/null; fi
             exit 0
           fi
           jq -r .body "$report" > "${RUNNER_TEMP}/body.md"
