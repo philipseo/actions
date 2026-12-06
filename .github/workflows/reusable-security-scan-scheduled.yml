@@ -232,7 +232,8 @@ jobs:
 
       - name: Discord
         if: ${{ steps.issue.outputs.summary != '' }}
-        uses: $/actions/discord-notify
+        # `$/`는 실행 중인 커밋의 action이라 다른 코드로 바뀌지 않는다
+        uses: $/actions/discord-notify # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
         with:
           bot-token: ${{ secrets.DISCORD_BOT_TOKEN }}
           channel-id: ${{ inputs.discord-channel-id }}
