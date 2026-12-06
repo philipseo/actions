@@ -51,7 +51,7 @@ echo "$(gh api "repos/philipseo/actions/commits/$tag" -q .sha) # $tag"
 ## 한계
 
 - `pull_request` 이벤트에서만 동작합니다.
-- 잠금 파일이 없는 저장소는 `osv-scanner-lockfile`이 실패합니다. 첫 잠금 파일을 추가하는 PR은 그 잠금 파일의 취약 의존성을 모두 새 것으로 봅니다.
+- 잠금 파일이나 SBOM처럼 OSV-Scanner가 읽을 수 있는 의존성 파일이 하나도 없는 저장소는 `osv-scanner-lockfile`이 실패합니다. 첫 잠금 파일을 추가하는 PR은 그 잠금 파일의 취약 의존성을 모두 새 것으로 봅니다.
 - `osv-scanner`는 기준 쪽을 base SHA가 아니라 브랜치 이름으로 가져옵니다. 실행 사이 base가 바뀌면 이미 고친 취약점을 새 것으로 잡을 수 있습니다(PR을 최신 base로 갱신하면 풀림).
 - `semgrep`의 `p/default`에는 Rust 규칙이 적어 Rust 코드는 거의 검사하지 않습니다. 파일 일부를 파싱하지 못하면 경고만 내고 통과합니다.
 - 직접 실행하는 job은 10분이 넘으면 취소됩니다. `osv-scanner`(공식 workflow)에는 이 제한이 적용되지 않고 GitHub 기본값(360분)을 따릅니다.

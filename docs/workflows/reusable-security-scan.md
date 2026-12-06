@@ -51,7 +51,7 @@ Check names are `<caller job display name> / <job>`. The display name is the cal
 ## Limitations
 
 - Works only on the `pull_request` event.
-- In a repository without a lockfile, `osv-scanner-lockfile` fails. A pull request that adds the first lockfile treats every vulnerable dependency in it as new.
+- In a repository with no dependency file OSV-Scanner can read, such as a lockfile or an SBOM, `osv-scanner-lockfile` fails. A pull request that adds the first lockfile treats every vulnerable dependency in it as new.
 - `osv-scanner` checks out the base side by branch name, not by base SHA. If the base changes between runs, it can report an already fixed vulnerability as new (updating the pull request to the latest base resolves it).
 - Semgrep's `p/default` has few Rust rules, so Rust code is barely checked. If part of a file cannot be parsed, it only warns and passes.
 - Jobs that run directly are cancelled after 10 minutes. `osv-scanner` (the official workflow) is not covered by this limit and follows the GitHub default (360 minutes).

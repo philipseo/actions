@@ -45,6 +45,6 @@ jobs:
 ## Limitations
 
 - In public repositories, scheduled runs are disabled automatically after 60 days without activity.
-- In a repository without a lockfile, `osv-scanner` fails.
+- In a repository with no dependency file OSV-Scanner can read, such as a lockfile or an SBOM, `osv-scanner` fails.
 - Each job is cancelled after 10 minutes.
-- `gitleaks` checks only current files. Secrets already removed from the commit history are not checked.
+- `gitleaks` checks only current files. Secrets deleted from current files but still present in earlier commits are not checked.
