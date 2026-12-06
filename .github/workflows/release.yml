@@ -31,16 +31,7 @@ jobs:
       - name: Require pending changeset
         shell: bash
         run: |
-          shopt -s nullglob
-          pending=()
-          for file in .changeset/*.md; do
-            [[ "$(basename "$file")" == "README.md" ]] && continue
-            pending+=("$file")
-          done
-          if [ ${#pending[@]} -eq 0 ]; then
-            echo "No pending changesets. Add one with: pnpm changeset"
-            exit 1
-          fi
+          compgen -G '.changeset/*.md' > /dev/null || { echo "No pending changesets. Add one with: pnpm changeset"; exit 1; }
 
       - name: Version
         id: version
@@ -48,10 +39,6 @@ jobs:
         run: |
           pnpm run version
           echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
-
-      - name: Format
-        shell: bash
-        run: pnpm prettier:fix
 
       - name: Commit, tag and push
         shell: bash

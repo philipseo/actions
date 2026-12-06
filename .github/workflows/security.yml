@@ -10,6 +10,7 @@ permissions:
 jobs:
   zizmor:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -25,6 +26,7 @@ jobs:
 
   gitleaks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -62,6 +64,7 @@ jobs:
   # 공식 action은 잠금 파일을 못 찾거나 못 읽은 경우(exit 128)도 통과로 바꿔서, PR 쪽 검사가 끝나는지만 따로 본다
   osv-scanner-readable:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     container:
       image: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
     steps:
@@ -76,6 +79,7 @@ jobs:
 
   semgrep:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     container:
       image: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
     steps:
