@@ -30,25 +30,38 @@ jobs:
   security:
     permissions:
       contents: read
+      issues: write
     uses: philipseo/actions/.github/workflows/reusable-security-scan-scheduled.yml@<commit SHA> # <tag>
+    with:
+      language: en
+      discord-channel-id: ${{ vars.DISCORD_CHANNEL_ID }}
     secrets:
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
 ```
 
 - Get `<commit SHA>` and `<tag>` the same way as in the [pull request scan docs](reusable-security-scan.md#usage).
 - Change `cron` and `timezone` to the time you want. Avoid the top of the hour: GitHub Actions load peaks then, and runs can be delayed or dropped ([schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 - With `workflow_dispatch`, you can run it right away from the Actions tab.
-- `DISCORD_WEBHOOK_URL` is optional. Remove the `secrets` block if you do not use Discord.
+- `language` is `en` (default) or `ko`. It sets the language of the issue and the Discord message.
+- Discord is optional. Without it, remove `discord-channel-id` and the `secrets` block. To set it up, see [Discord notify](../../actions/discord-notify/README.md#set-up-a-discord-bot).
+
+## Results
+
+- Findings go to one open issue labeled `security-scan`, with severity, package, version and vulnerability ID for dependencies, and rule, file and line for secrets (the secret value is hidden). Severity follows the CVSS v3 ranges: Critical 9.0+, High 7.0–8.9, Medium 4.0–6.9, Low 0.1–3.9, Unknown without a score ([CVSS v3.1](https://www.first.org/cvss/v3.1/specification-document#Qualitative-Severity-Rating-Scale)).
+- While findings remain, each run updates the same issue. A run with no findings closes it, and the next findings open a new issue.
+- With Discord set up, each run with findings posts counts per severity and a link to the issue.
+- If a scanner fails with a tool error (for example, no readable dependency file or a network error), the run fails and the issue is not changed.
 
 ## Notifications
 
 - Failure notifications for scheduled runs go to the person who last changed the cron in that workflow file. If a disabled schedule is re-enabled, they go to the person who re-enabled it. How you receive them (email or on GitHub) follows your account notification settings ([notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)).
 - Until the problem is fixed, every run sends a failure notification.
-- With `DISCORD_WEBHOOK_URL`, the `notify` job also posts to Discord, but only when `osv-scanner` finds vulnerable dependencies (exit 1) or `gitleaks` finds secrets. Tool errors, such as an unreadable lockfile or a network error, fail the run without a Discord message. The message uses [Discord notify](../../actions/discord-notify/README.md).
 
 ## Limitations
 
 - In public repositories, scheduled runs are disabled automatically after 60 days without activity.
 - In a repository with no dependency file OSV-Scanner can read, such as a lockfile or an SBOM, `osv-scanner` fails.
 - Each job is cancelled after 10 minutes.
+- The issue lists up to 200 rows per table. The rest are in the run log.
+- In a public repository, anyone can read the issue, including where a secret was found. Public run logs show the same.
 - `gitleaks` checks only current files. Secrets deleted from current files but still present in earlier commits are not checked.

@@ -30,25 +30,38 @@ jobs:
   security:
     permissions:
       contents: read
+      issues: write
     uses: philipseo/actions/.github/workflows/reusable-security-scan-scheduled.yml@<커밋 SHA> # <태그>
+    with:
+      language: en
+      discord-channel-id: ${{ vars.DISCORD_CHANNEL_ID }}
     secrets:
-      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
 ```
 
 - `<커밋 SHA>`와 `<태그>`를 얻는 방법은 [PR 검사 문서](reusable-security-scan.ko.md#쓰는-법)와 같습니다.
 - `cron`과 `timezone`은 원하는 시간에 맞춰 바꿔 씁니다. 매시 정각은 GitHub Actions 부하가 몰려 실행이 늦어지거나 빠질 수 있으니 피합니다([schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
 - `workflow_dispatch`를 두면 Actions 탭에서 바로 실행해 볼 수 있습니다.
-- `DISCORD_WEBHOOK_URL`은 선택입니다. Discord를 쓰지 않으면 `secrets` 블록을 지웁니다.
+- `language`는 `en`(기본)이나 `ko`입니다. 이슈와 Discord 메시지의 언어를 정합니다.
+- Discord는 선택입니다. 쓰지 않으면 `discord-channel-id`와 `secrets` 블록을 지웁니다. 설정 방법은 [Discord 알림](../../actions/discord-notify/README.ko.md#discord-봇-만들기)을 봅니다.
+
+## 결과
+
+- 발견 사항은 `security-scan` 라벨이 붙은 열린 이슈 하나에 정리합니다. 의존성은 심각도·패키지·버전·취약점 ID를, 비밀값은 규칙·파일·줄을 적습니다(비밀값 자체는 가립니다). 심각도는 CVSS v3 구간을 따릅니다: Critical 9.0 이상, High 7.0~8.9, Medium 4.0~6.9, Low 0.1~3.9, 점수가 없으면 Unknown([CVSS v3.1](https://www.first.org/cvss/v3.1/specification-document#Qualitative-Severity-Rating-Scale)).
+- 발견 사항이 남아 있는 동안은 실행마다 같은 이슈를 고칩니다. 발견 사항이 없는 실행이 그 이슈를 닫고, 다음에 다시 발견되면 새 이슈를 엽니다.
+- Discord를 설정하면 발견 사항이 있는 실행마다 심각도별 건수와 이슈 링크를 보냅니다.
+- 검사 도구가 오류로 끝나면(예: 읽을 수 있는 의존성 파일이 없음, 네트워크 오류) 실행만 실패하고 이슈는 건드리지 않습니다.
 
 ## 알림
 
 - 정기 실행의 실패 알림은 그 workflow 파일의 cron을 마지막으로 고친 사람에게 갑니다. 꺼진 정기 실행을 다시 켜면 켠 사람에게 갑니다. 받는 방법(메일·GitHub 안)은 계정의 알림 설정을 따릅니다([notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)).
 - 고치기 전까지는 실행할 때마다 실패 알림이 옵니다.
-- `DISCORD_WEBHOOK_URL`을 넘기면 `notify` job이 Discord에도 보냅니다. 단, `osv-scanner`가 취약 의존성을 찾았거나(exit 1) `gitleaks`가 비밀값을 찾았을 때만입니다. 잠금 파일을 읽지 못하거나 네트워크 오류 같은 도구 오류는 실행만 실패하고 Discord로 보내지 않습니다. 메시지는 [Discord 알림](../../actions/discord-notify/README.ko.md) action으로 보냅니다.
 
 ## 한계
 
 - 공개 저장소는 60일 동안 활동이 없으면 정기 실행이 자동으로 꺼집니다.
 - 잠금 파일이나 SBOM처럼 OSV-Scanner가 읽을 수 있는 의존성 파일이 하나도 없는 저장소는 `osv-scanner`가 실패합니다.
 - 각 job은 10분이 넘으면 취소됩니다.
+- 이슈의 표는 표마다 200줄까지만 적습니다. 나머지는 실행 로그에서 봅니다.
+- 공개 저장소에서는 비밀값이 나온 위치를 포함한 이슈를 누구나 볼 수 있습니다. 공개 실행 로그에도 같은 내용이 나옵니다.
 - `gitleaks`는 현재 파일만 봅니다. 지금 파일에서는 지웠지만 이전 커밋에 남아 있는 비밀값은 검사하지 않습니다.

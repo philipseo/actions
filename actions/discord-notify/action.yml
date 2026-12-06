@@ -1,25 +1,34 @@
 name: Discord notify
-description: Send a message to a Discord channel through a webhook. Does nothing when webhook-url is empty.
+description: Post a message to a Discord channel as a bot. Does nothing when bot-token or channel-id is empty.
 
 inputs:
-  webhook-url:
-    description: Discord webhook URL. Pass it from a secret.
+  bot-token:
+    description: Discord bot token. Pass it from a secret.
+    required: false
+    default: ''
+  channel-id:
+    description: ID of the Discord channel to post to.
     required: false
     default: ''
   content:
-    description: Message text. Text longer than 2,000 characters is cut. It is passed through an environment variable, so keep it under 128 KiB.
+    description: Message text in Discord markdown. Text longer than 2,000 characters is cut. It is passed through an environment variable, so keep it well under 128 KiB in UTF-8.
     required: true
 
 runs:
   using: composite
   steps:
     - name: Send to Discord
-      if: ${{ inputs.webhook-url != '' }}
+      if: ${{ inputs.bot-token != '' && inputs.channel-id != '' }}
       shell: bash
       env:
-        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        BOT_TOKEN: ${{ inputs.bot-token }}
+        CHANNEL_ID: ${{ inputs.channel-id }}
         CONTENT: ${{ inputs.content }}
-      # 본문의 @everyone 같은 문구가 채널 전체 멘션으로 울리지 않게 allowed_mentions를 비운다
+      # allowed_mentions를 비워 본문의 @everyone이 울리지 않게 하고, flags 4(SUPPRESS_EMBEDS)로 링크 미리보기를 끈다
       run: |
-        jq -n --arg c "$CONTENT" '{content: (if ($c | length) > 2000 then $c[0:1999] + "…" else $c end), allowed_mentions: {parse: []}}' \
-          | curl -fsS --retry 3 -H 'Content-Type: application/json' -d @- "$WEBHOOK_URL"
+        jq -n --arg c "$CONTENT" '{content: (if ($c | length) > 2000 then $c[0:1999] + "…" else $c end), allowed_mentions: {parse: []}, flags: 4}' \
+          | curl -fsS --retry 3 \
+            -H "Authorization: Bot ${BOT_TOKEN}" \
+            -H 'Content-Type: application/json' \
+            -H 'User-Agent: DiscordBot (https://github.com/philipseo/actions, 1)' \
+            -d @- "https://discord.com/api/v10/channels/${CHANNEL_ID}/messages" > /dev/null

@@ -2,9 +2,18 @@ name: Reusable Scheduled Security Scan
 
 on:
   workflow_call:
+    inputs:
+      language:
+        description: Language of the issue and the Discord message, en or ko.
+        type: string
+        default: en
+      discord-channel-id:
+        description: Discord channel ID. With DISCORD_BOT_TOKEN, findings are posted there.
+        type: string
+        default: ''
     secrets:
-      DISCORD_WEBHOOK_URL:
-        description: Discord webhook URL. When set, findings are posted to Discord.
+      DISCORD_BOT_TOKEN:
+        description: Discord bot token.
         required: false
 
 permissions:
@@ -25,14 +34,23 @@ jobs:
         with:
           persist-credentials: false
 
-      # exit 1만 취약 의존성 발견이고, 그 밖의 실패는 검사 오류라 Discord로 보내지 않는다
+      # exit 1만 취약 의존성 발견이고, 그 밖의 실패는 검사 오류라 보고하지 않는다
       - name: OSV-Scanner
         id: scan
         run: |
-          /osv-scanner scan source -r . && exit 0
+          /osv-scanner scan source -r --format json --output-file "$RUNNER_TEMP/osv.json" . && exit 0
           code=$?
           if [ "$code" -eq 1 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
           exit "$code"
+
+      - name: Upload result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv
+          path: ${{ runner.temp }}/osv.json
+          if-no-files-found: ignore
+          retention-days: 1
 
   gitleaks:
     runs-on: ubuntu-latest
@@ -51,19 +69,121 @@ jobs:
       - name: gitleaks
         id: scan
         run: |
-          gitleaks dir --redact --verbose --exit-code 3 . && exit 0
+          gitleaks dir --redact --verbose --exit-code 3 --report-format json --report-path "$RUNNER_TEMP/gitleaks.json" . && exit 0
           code=$?
           if [ "$code" -eq 3 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
           exit "$code"
 
-  notify:
+      - name: Upload result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitleaks
+          path: ${{ runner.temp }}/gitleaks.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # 검사 도구가 오류로 끝난 실행에서는 이슈를 닫거나 고치지 않는다
+  report:
     needs: [osv-scanner, gitleaks]
-    if: ${{ !cancelled() && (needs.osv-scanner.outputs.found == 'true' || needs.gitleaks.outputs.found == 'true') }}
+    if: ${{ !cancelled() && (needs.osv-scanner.result == 'success' || needs.osv-scanner.outputs.found == 'true') && (needs.gitleaks.result == 'success' || needs.gitleaks.outputs.found == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      issues: write
     steps:
+      - name: Download results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/scan
+          merge-multiple: true
+
+      - name: Update issue
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LANGUAGE: ${{ inputs.language }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SCAN_DIR: ${{ runner.temp }}/scan
+        run: |
+          set -euo pipefail
+          osv="${SCAN_DIR}/osv.json"
+          leaks="${SCAN_DIR}/gitleaks.json"
+          if [ ! -s "$osv" ] || [ ! -s "$leaks" ]; then
+            echo "::error::Scan results are missing"
+            exit 1
+          fi
+          report="${RUNNER_TEMP}/report.json"
+          jq -n --arg lang "$LANGUAGE" --arg run "$RUN_URL" --slurpfile osv "$osv" --slurpfile leaks "$leaks" '
+            def t($en; $ko): if $lang == "ko" then $ko else $en end;
+            def level: (tonumber? // 0) as $s
+              | if $s >= 9 then "Critical" elif $s >= 7 then "High" elif $s >= 4 then "Medium" elif $s > 0 then "Low" else "Unknown" end;
+            ["Critical", "High", "Medium", "Low", "Unknown"] as $order
+            | [$osv[0].results[]?.packages[]? | .package as $p | .groups[]?
+                | {level: (.max_severity | level), name: $p.name, version: $p.version, id: .ids[0]}]
+              | sort_by(.level as $l | ($order | index($l)), .name) as $vulns
+            | [$leaks[0][]? | {rule: .RuleID, file: .File, line: .StartLine}] as $secrets
+            | [$order[] as $l | {level: $l, count: ([$vulns[] | select(.level == $l)] | length)} | select(.count > 0)] as $counts
+            | {
+                total: (($vulns | length) + ($secrets | length)),
+                title: t("Security scan report"; "보안 검사 결과"),
+                closing: t("No findings in the latest scheduled scan: \($run)"; "최근 정기 검사에서 발견 사항이 없습니다: \($run)"),
+                counts: ([$counts[] | "\(.level) \(.count)"] | join(" · ")),
+                vulns: ($vulns | length),
+                secrets: ($secrets | length),
+                body: ([
+                  t("Scheduled scan: [run](\($run))"; "정기 검사: [실행 기록](\($run))"),
+                  (if ($vulns | length) > 0 then
+                    "", "## \(t("Vulnerable dependencies"; "취약 의존성")) (\($vulns | length))", "",
+                    t("| Severity | Package | Version | Vulnerability |"; "| 심각도 | 패키지 | 버전 | 취약점 |"),
+                    "| --- | --- | --- | --- |",
+                    ($vulns[:200][] | "| \(.level) | \(.name) | \(.version) | [\(.id)](https://osv.dev/\(.id)) |")
+                  else empty end),
+                  (if ($secrets | length) > 0 then
+                    "", "## \(t("Secrets"; "비밀값")) (\($secrets | length))", "",
+                    t("| Rule | File | Line |"; "| 규칙 | 파일 | 줄 |"),
+                    "| --- | --- | --- |",
+                    ($secrets[:200][] | "| \(.rule) | `\(.file)` | \(.line) |"),
+                    "",
+                    t("Removing a leaked secret from the code is not enough. Revoke it and issue a new one."; "새어 나간 비밀값은 코드에서 지우는 것만으로는 부족합니다. 폐기하고 새로 발급하세요.")
+                  else empty end)
+                ] | join("\n"))
+              }' > "$report"
+
+          label=security-scan
+          total=$(jq -r .total "$report")
+          number=$(gh issue list --label "$label" --state open --json number -q '.[0].number // empty')
+          if [ "$total" -eq 0 ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "$(jq -r .closing "$report")"; fi
+            exit 0
+          fi
+          jq -r .body "$report" > "${RUNNER_TEMP}/body.md"
+          gh label create "$label" --color B60205 --force > /dev/null
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "${RUNNER_TEMP}/body.md" > /dev/null
+            url=$(gh issue view "$number" --json url -q .url)
+          else
+            url=$(gh issue create --title "$(jq -r .title "$report")" --label "$label" --body-file "${RUNNER_TEMP}/body.md")
+          fi
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "summary<<${delimiter}"
+            jq -r --arg lang "$LANGUAGE" --arg repo "$GH_REPO" --arg url "$url" '
+              def t($en; $ko): if $lang == "ko" then $ko else $en end;
+              [
+                t("🚨 **\($repo)** scheduled security scan"; "🚨 **\($repo)** 정기 보안 검사"),
+                (select(.vulns > 0) | t("Vulnerable dependencies: \(.vulns) — \(.counts)"; "취약 의존성 \(.vulns)건 — \(.counts)")),
+                (select(.secrets > 0) | t("Secrets: \(.secrets)"; "비밀값 \(.secrets)건")),
+                t("[Details](<\($url)>)"; "[자세히 보기](<\($url)>)")
+              ] | join("\n")' "$report"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Discord
+        if: ${{ steps.issue.outputs.summary != '' }}
         uses: $/actions/discord-notify
         with:
-          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          content: "❗ ${{ github.repository }} scheduled security scan found ${{ needs.osv-scanner.outputs.found == 'true' && 'vulnerable dependencies' || '' }}${{ needs.osv-scanner.outputs.found == 'true' && needs.gitleaks.outputs.found == 'true' && ' and ' || '' }}${{ needs.gitleaks.outputs.found == 'true' && 'secrets' || '' }}: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          bot-token: ${{ secrets.DISCORD_BOT_TOKEN }}
+          channel-id: ${{ inputs.discord-channel-id }}
+          content: ${{ steps.issue.outputs.summary }}

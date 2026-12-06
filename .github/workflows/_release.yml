@@ -74,5 +74,6 @@ jobs:
       - name: Send release notes to Discord
         uses: $/actions/discord-notify
         with:
-          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          bot-token: ${{ secrets.DISCORD_BOT_TOKEN }}
+          channel-id: ${{ vars.DISCORD_CHANNEL_ID }}
           content: ${{ steps.notes.outputs.content }}
