@@ -57,12 +57,32 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
+      # 릴리스 노트 본문은 길어서 PR 제목만 10개까지 싣고 나머지는 링크로 보게 한다
+      - name: Release summary
+        id: summary
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "content<<${delimiter}"
+            gh release view "v${VERSION}" --json url,body | jq -r --arg version "$VERSION" '
+              [.body | split("\n")[] | capture("^\\* (?<title>.+) by @\\S+ in (?<url>https://\\S+/pull/(?<number>[0-9]+))$")] as $prs
+              | [
+                  "📦 **v\($version)** released",
+                  ($prs[:10][] | "- \(.title) ([#\(.number)](<\(.url)>))"),
+                  (if ($prs | length) > 10 then "- … and \(($prs | length) - 10) more" else empty end),
+                  "[Release notes](<\(.url)>)"
+                ] | join("\n")'
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Announce release on Discord
         # `$/`는 실행 중인 커밋의 action이라 다른 코드로 바뀌지 않는다
         uses: $/actions/discord-notify # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
         with:
           bot-token: ${{ secrets.DISCORD_BOT_TOKEN }}
           channel-id: ${{ vars.DISCORD_CHANNEL_ID }}
-          content: |
-            📦 **v${{ steps.version.outputs.version }}** released
-            [Release notes](<${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ steps.version.outputs.version }}>)
+          content: ${{ steps.summary.outputs.content }}
