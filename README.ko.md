@@ -13,18 +13,18 @@
 
 ## 들어 있는 것
 
-| 이름                                                     | 하는 일                                                                                                                                                                                                                                                                                                                                                                                  | 문서                                                                                                     |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/reusable-security-scan.yml`           | PR마다 [zizmor](https://docs.zizmor.sh) 1.33.1, [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1, [OSV-Scanner](https://google.github.io/osv-scanner/) 2.7.1, [Semgrep](https://semgrep.dev) 1.187.0으로 검사합니다. gitleaks·OSV-Scanner·Semgrep은 PR이 새로 들여온 발견에만 실패합니다. zizmor는 workflow 전체를 보고, OSV-Scanner가 잠금 파일을 찾거나 읽지 못해도 실패합니다. | [docs/workflows/reusable-security-scan.md](docs/workflows/reusable-security-scan.md)                     |
-| `.github/workflows/reusable-security-scan-scheduled.yml` | 정한 주기로 기본 브랜치를 OSV-Scanner와 gitleaks로 검사해, 새로 공개된 취약점과 비밀값을 잡습니다.                                                                                                                                                                                                                                                                                       | [docs/workflows/reusable-security-scan-scheduled.md](docs/workflows/reusable-security-scan-scheduled.md) |
-| `renovate/default.json`                                  | Renovate 공용 설정: 매주 월요일 오전(Asia/Seoul), 배포 뒤 7일 대기, action은 SHA·이미지는 digest로 고정합니다.                                                                                                                                                                                                                                                                           | [docs/renovate.ko.md](docs/renovate.ko.md)                                                               |
+| 이름                                                     | 하는 일                                                                                                                                                                                                                                                                                                                                                                              | 문서                                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/reusable-security-scan.yml`           | PR마다 [zizmor](https://docs.zizmor.sh), [gitleaks](https://github.com/gitleaks/gitleaks), [OSV-Scanner](https://google.github.io/osv-scanner/), [Semgrep](https://semgrep.dev)으로 검사합니다. gitleaks·OSV-Scanner·Semgrep은 PR이 새로 들여온 발견에만 실패합니다. zizmor는 저장소 전체를 보고, 잠금 파일이나 SBOM처럼 OSV-Scanner가 읽을 수 있는 의존성 파일이 없어도 실패합니다. | [docs/workflows/reusable-security-scan.ko.md](docs/workflows/reusable-security-scan.ko.md)                     |
+| `.github/workflows/reusable-security-scan-scheduled.yml` | 정한 주기로 기본 브랜치를 OSV-Scanner와 gitleaks로 검사해, 새로 공개된 취약점과 비밀값을 잡습니다.                                                                                                                                                                                                                                                                                   | [docs/workflows/reusable-security-scan-scheduled.ko.md](docs/workflows/reusable-security-scan-scheduled.ko.md) |
+| `renovate/default.json`                                  | Renovate 공용 설정: 갱신 일정, 배포 뒤 대기 기간, SHA·digest 고정 정책입니다.                                                                                                                                                                                                                                                                                                        | [docs/renovate.ko.md](docs/renovate.ko.md)                                                                     |
 
 ## 쓰는 법
 
 저장소에 PR 보안 검사를 붙입니다(`.github/workflows/security.yml`).
 
 ```yaml
-name: Security
+name: Security Scan
 
 on:
   pull_request:
@@ -37,10 +37,17 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<태그의 커밋 SHA> # v0.3.0
+    uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<커밋 SHA> # <태그>
 ```
 
-커밋 SHA는 `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`로 확인합니다. 태그만 쓰면 zizmor가 고정되지 않은 참조로 잡습니다.
+최신 릴리스의 커밋 SHA로 고정하고 태그는 주석으로 남깁니다. 아래 명령이 둘을 함께 출력합니다.
+
+```sh
+tag=$(gh release view -R philipseo/actions --json tagName -q .tagName)
+echo "$(gh api "repos/philipseo/actions/commits/$tag" -q .sha) # $tag"
+```
+
+태그만 쓰면 zizmor가 고정되지 않은 참조로 잡습니다.
 
 `renovate.json`에서 Renovate 공용 설정을 상속합니다.
 
@@ -52,10 +59,6 @@ jobs:
 ```
 
 공용 설정을 쓰면 새 릴리스가 나올 때 Renovate가 SHA를 갱신하는 PR을 엽니다.
-
-## 실행 시간
-
-이 저장소의 PR #97~#101에서 보안 검사 job은 각각 5~26초에 끝났고, job들은 동시에 돕니다. 비공개 저장소에서는 GitHub가 job마다 분 단위로 올려 계산하므로 PR 검사 한 번에 약 5분이 듭니다([요금](https://docs.github.com/en/billing/reference/actions-minute-multipliers)).
 
 ## 도움
 
