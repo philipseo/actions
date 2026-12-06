@@ -33,7 +33,7 @@ jobs:
     uses: philipseo/actions/.github/workflows/reusable-security-scan.yml@<태그의 커밋 SHA> # v0.3.0
 ```
 
-`<태그의 커밋 SHA>`는 `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`로 확인합니다. 태그만 쓰면 zizmor가 고정되지 않은 참조로 실패시킵니다. [Renovate 공용 설정](../renovate.md)을 쓰면 새 릴리스 때 SHA를 갱신하는 PR이 옵니다.
+`<태그의 커밋 SHA>`는 `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`로 확인합니다. 태그만 쓰면 zizmor가 고정되지 않은 참조로 실패시킵니다. [Renovate 공용 설정](../renovate.ko.md)을 쓰면 새 릴리스 때 SHA를 갱신하는 PR이 옵니다.
 
 ## 필수 체크
 
