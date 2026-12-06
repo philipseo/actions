@@ -2,15 +2,15 @@
 
 [English](reusable-security-scan.md) | [한국어](reusable-security-scan.ko.md)
 
-Runs four tools on every pull request and fails the check when they find a problem. gitleaks, OSV-Scanner and Semgrep look only at problems the pull request introduces. zizmor looks at every workflow in the repository.
+Runs four tools on every pull request and fails the check when they find a problem. gitleaks, OSV-Scanner and Semgrep look only at problems the pull request introduces. zizmor looks at the whole repository.
 
-| Job                    | Tool                                                 | Fails when                                                                                       |
-| ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `zizmor`               | [zizmor](https://docs.zizmor.sh)                     | Any workflow or action under `.github/` has a medium or higher finding (including existing ones) |
-| `gitleaks`             | [gitleaks](https://github.com/gitleaks/gitleaks)     | A secret is in the pull request commits (including merge commits)                                |
-| `osv-scanner`          | [OSV-Scanner](https://google.github.io/osv-scanner/) | A lockfile has a vulnerable dependency that the base branch does not have                        |
-| `osv-scanner-lockfile` | OSV-Scanner                                          | No lockfile can be found or read in the pull request code                                        |
-| `semgrep`              | [Semgrep](https://semgrep.dev) `p/default`           | A changed file has a new code pattern finding                                                    |
+| Job                    | Tool                                                 | Fails when                                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zizmor`               | [zizmor](https://docs.zizmor.sh)                     | Any workflow, action definition, Dependabot config and so on in the repository has a medium or higher finding (including existing ones, [input collection](https://docs.zizmor.sh/usage/#input-collection)) |
+| `gitleaks`             | [gitleaks](https://github.com/gitleaks/gitleaks)     | A secret is in the pull request commits (including merge commits)                                                                                                                                           |
+| `osv-scanner`          | [OSV-Scanner](https://google.github.io/osv-scanner/) | A lockfile has a vulnerable dependency that the base branch does not have                                                                                                                                   |
+| `osv-scanner-lockfile` | OSV-Scanner                                          | No lockfile can be found or read in the pull request code                                                                                                                                                   |
+| `semgrep`              | [Semgrep](https://semgrep.dev) `p/default`           | A changed file has a new code pattern finding                                                                                                                                                               |
 
 zizmor, OSV-Scanner and Semgrep findings appear on the matching lines in the pull request's Files changed view. gitleaks prints the rule, file and commit in the job log.
 
@@ -39,7 +39,7 @@ Get `<commit SHA of the tag>` with `gh api repos/philipseo/actions/commits/v0.3.
 
 ## Required checks
 
-Check names are `<caller job id> / <job>`. In the example above they are `security / zizmor`, `security / gitleaks`, `security / osv-scanner / osv-scan`, `security / osv-scanner-lockfile` and `security / semgrep`. If the caller job id or a job name in this workflow changes, update the required checks to the new names. Otherwise pull requests keep waiting for results under the old names.
+Check names are `<caller job display name> / <job>`. The display name is the caller job's `name`, or its job id when there is none ([required status checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/troubleshooting-rules#troubleshooting-required-status-checks)). In the example above they are `security / zizmor`, `security / gitleaks`, `security / osv-scanner / osv-scan`, `security / osv-scanner-lockfile` and `security / semgrep`. If the caller job's display name or a job name in this workflow changes, update the required checks to the new names. Otherwise pull requests keep waiting for results under the old names.
 
 ## Limitations
 

@@ -2,15 +2,15 @@
 
 [English](reusable-security-scan.md) | [한국어](reusable-security-scan.ko.md)
 
-PR마다 네 가지 도구로 검사하고, 문제가 있으면 체크가 실패합니다. gitleaks·OSV-Scanner·Semgrep은 PR이 새로 들여온 문제만 보고, zizmor는 저장소의 workflow 전체를 봅니다.
+PR마다 네 가지 도구로 검사하고, 문제가 있으면 체크가 실패합니다. gitleaks·OSV-Scanner·Semgrep은 PR이 새로 들여온 문제만 보고, zizmor는 저장소 전체를 봅니다.
 
-| job                    | 도구                                                 | 실패하는 경우                                                       |
-| ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
-| `zizmor`               | [zizmor](https://docs.zizmor.sh)                     | `.github/` workflow·action 전체에 중간 이상 결함(원래 있던 것 포함) |
-| `gitleaks`             | [gitleaks](https://github.com/gitleaks/gitleaks)     | PR 커밋(merge 커밋 포함)에 비밀값                                   |
-| `osv-scanner`          | [OSV-Scanner](https://google.github.io/osv-scanner/) | 잠금 파일에 기준 브랜치에 없던 취약 의존성                          |
-| `osv-scanner-lockfile` | OSV-Scanner                                          | PR 코드에서 잠금 파일을 찾지 못하거나 읽지 못함                     |
-| `semgrep`              | [Semgrep](https://semgrep.dev) `p/default`           | 바뀐 파일에 새 코드 패턴 발견                                       |
+| job                    | 도구                                                 | 실패하는 경우                                                                                                                                          |
+| ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `zizmor`               | [zizmor](https://docs.zizmor.sh)                     | 저장소 전체의 workflow·action 정의·Dependabot 설정 등에 중간 이상 결함(원래 있던 것 포함, [수집 범위](https://docs.zizmor.sh/usage/#input-collection)) |
+| `gitleaks`             | [gitleaks](https://github.com/gitleaks/gitleaks)     | PR 커밋(merge 커밋 포함)에 비밀값                                                                                                                      |
+| `osv-scanner`          | [OSV-Scanner](https://google.github.io/osv-scanner/) | 잠금 파일에 기준 브랜치에 없던 취약 의존성                                                                                                             |
+| `osv-scanner-lockfile` | OSV-Scanner                                          | PR 코드에서 잠금 파일을 찾지 못하거나 읽지 못함                                                                                                        |
+| `semgrep`              | [Semgrep](https://semgrep.dev) `p/default`           | 바뀐 파일에 새 코드 패턴 발견                                                                                                                          |
 
 zizmor·OSV-Scanner·Semgrep 발견은 PR의 Files changed 화면에 해당 줄로 표시되고, gitleaks는 job 로그에 규칙·파일·커밋이 나옵니다.
 
@@ -39,7 +39,7 @@ jobs:
 
 ## 필수 체크
 
-체크 이름은 `<호출 job id> / <job>`입니다. 위 예시라면 `security / zizmor`, `security / gitleaks`, `security / osv-scanner / osv-scan`, `security / osv-scanner-lockfile`, `security / semgrep`입니다. 호출 job id나 이 workflow의 job 이름이 바뀌면 필수 체크도 새 이름으로 바꿔야 합니다. 바꾸지 않으면 PR이 옛 이름의 결과를 계속 기다립니다.
+체크 이름은 `<호출 job의 표시 이름> / <job>`입니다. 표시 이름은 호출 job의 `name`이고, 없으면 job id입니다([required status checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/troubleshooting-rules#troubleshooting-required-status-checks)). 위 예시라면 `security / zizmor`, `security / gitleaks`, `security / osv-scanner / osv-scan`, `security / osv-scanner-lockfile`, `security / semgrep`입니다. 호출 job의 표시 이름이나 이 workflow의 job 이름이 바뀌면 필수 체크도 새 이름으로 바꿔야 합니다. 바꾸지 않으면 PR이 옛 이름의 결과를 계속 기다립니다.
 
 ## 한계
 
