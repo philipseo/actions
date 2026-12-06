@@ -25,5 +25,5 @@ Extend it in the repository's `renovate.json`.
 
 ## Schedule exceptions
 
-- **Open pull requests**: updated outside the schedule too (`updateNotScheduled` defaults to `true`). The default `rebaseWhen: auto` rebases only on conflicts, so they do not rerun on every change to main. With automerge, or when the repository requires pull requests to be up to date with the base branch, they rebase on every change to main ([rebaseWhen](https://docs.renovatebot.com/configuration-options/#rebasewhen)).
+- **Open pull requests**: updated outside the schedule too (`updateNotScheduled` defaults to `true`). The default `rebaseWhen: auto` rebases only on conflicts, so they do not rerun on every change to main. With automerge, or when the repository requires pull requests to be up to date with the base branch, they rebase on every change to main, unless the base branch on GitHub has a merge queue ([rebaseWhen](https://docs.renovatebot.com/configuration-options/#rebasewhen)).
 - **Detected vulnerability fixes**: fix pull requests for vulnerabilities that Renovate learns about from Dependabot alerts skip the schedule and the 7-day wait. Dependabot alerts must be enabled on the repository ([vulnerabilityAlerts](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)).
