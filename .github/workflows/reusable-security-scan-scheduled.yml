@@ -28,6 +28,7 @@ jobs:
       image: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
     outputs:
       found: ${{ steps.scan.outputs.found }}
+      workflow: ${{ steps.scan.outputs.workflow }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -38,6 +39,7 @@ jobs:
       - name: OSV-Scanner
         id: scan
         run: |
+          echo "workflow=${GITHUB_WORKFLOW_REF%@*}" >> "$GITHUB_OUTPUT"
           /osv-scanner scan source -r --format json --output-file "$RUNNER_TEMP/osv.json" . && exit 0
           code=$?
           if [ "$code" -eq 1 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
@@ -94,7 +96,7 @@ jobs:
       issues: write
     # 같은 이슈를 두 실행이 동시에 만들거나 고치지 않게 한 번에 하나만 돈다
     concurrency:
-      group: security-scan-report-${{ github.workflow_ref }}
+      group: security-scan-report-${{ needs.osv-scanner.outputs.workflow }}
       cancel-in-progress: false
     steps:
       - name: Download OSV-Scanner result
@@ -124,14 +126,14 @@ jobs:
           osv="${SCAN_DIR}/osv/osv.json"
           leaks="${SCAN_DIR}/gitleaks/gitleaks.json"
           report="${RUNNER_TEMP}/report.json"
-          # 동시 실행 묶음이 ref별이라 이슈를 쓰는 실행을 기본 브랜치 하나로 모아야 서로 덮어쓰지 않는다
+          # 다른 브랜치에서 수동으로 돌린 결과가 기본 브랜치의 보고를 덮어쓰지 않게 한다
           default_branch=$(gh api "repos/${GH_REPO}" --jq .default_branch)
           if [ "$GITHUB_REF" != "refs/heads/${default_branch}" ]; then
             echo "::notice::The report is updated only by runs on the default branch"
             exit 0
           fi
           workflow_id=$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}" --jq .workflow_id)
-          newest=$(gh api "repos/${GH_REPO}/actions/workflows/${workflow_id}/runs?per_page=1" --jq '.workflow_runs[0].id')
+          newest=$(gh api "repos/${GH_REPO}/actions/workflows/${workflow_id}/runs?branch=${default_branch}&per_page=1" --jq '.workflow_runs[0].id')
           if ! [[ "$workflow_id" =~ ^[0-9]+$ && "$newest" =~ ^[0-9]+$ ]]; then
             echo "::error::Could not read the workflow runs"
             exit 1
