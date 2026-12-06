@@ -39,7 +39,7 @@ jobs:
       - name: OSV-Scanner
         id: scan
         run: |
-          echo "workflow=${GITHUB_WORKFLOW_REF%@*}" >> "$GITHUB_OUTPUT"
+          echo "workflow=${GITHUB_WORKFLOW_REF%"@$GITHUB_REF"}" >> "$GITHUB_OUTPUT"
           /osv-scanner scan source -r --format json --output-file "$RUNNER_TEMP/osv.json" . && exit 0
           code=$?
           if [ "$code" -eq 1 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
@@ -133,7 +133,8 @@ jobs:
             exit 0
           fi
           workflow_id=$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}" --jq .workflow_id)
-          newest=$(gh api "repos/${GH_REPO}/actions/workflows/${workflow_id}/runs?branch=${default_branch}&per_page=1" --jq '.workflow_runs[0].id')
+          newest=$(gh api --method GET "repos/${GH_REPO}/actions/workflows/${workflow_id}/runs" \
+            -f "branch=${default_branch}" -f per_page=1 --jq '.workflow_runs[0].id')
           if ! [[ "$workflow_id" =~ ^[0-9]+$ && "$newest" =~ ^[0-9]+$ ]]; then
             echo "::error::Could not read the workflow runs"
             exit 1
