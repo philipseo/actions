@@ -35,11 +35,16 @@ jobs:
 
 `<태그의 커밋 SHA>`는 `gh api repos/philipseo/actions/commits/v0.3.0 -q .sha`로 확인합니다. 태그만 쓰면 zizmor가 고정되지 않은 참조로 실패시킵니다. [Renovate 공용 설정](../renovate.md)을 쓰면 새 릴리스 때 SHA를 갱신하는 PR이 옵니다.
 
+## 필수 체크
+
+체크 이름은 `<호출 job id> / <job>`입니다. 위 예시라면 `security / zizmor`, `security / gitleaks`, `security / osv-scanner / osv-scan`, `security / osv-scanner-lockfile`, `security / semgrep`입니다. 호출 job id나 이 workflow의 job 이름이 바뀌면 필수 체크도 새 이름으로 바꿔야 합니다. 바꾸지 않으면 PR이 옛 이름의 결과를 계속 기다립니다.
+
 ## 한계
 
 - `pull_request` 이벤트에서만 동작합니다.
 - 잠금 파일이 없는 저장소는 `osv-scanner-lockfile`이 실패합니다. 첫 잠금 파일을 추가하는 PR은 그 잠금 파일의 취약 의존성을 모두 새 것으로 봅니다.
 - `osv-scanner`는 기준 쪽을 base SHA가 아니라 브랜치 이름으로 가져옵니다. 실행 사이 base가 바뀌면 이미 고친 취약점을 새 것으로 잡을 수 있습니다(PR을 최신 base로 갱신하면 풀림).
 - `semgrep`의 `p/default`에는 Rust 규칙이 적어 Rust 코드는 거의 검사하지 않습니다. 파일 일부를 파싱하지 못하면 경고만 내고 통과합니다.
+- 직접 실행하는 job은 10분이 넘으면 취소됩니다. `osv-scanner`(공식 workflow)에는 이 제한이 적용되지 않고 GitHub 기본값(360분)을 따릅니다.
 - 줄 표시는 한 단계에 오류 10개·경고 10개까지만 보입니다. 나머지는 job 로그에서 봅니다.
-- 체크가 실패해도 merge는 막지 않습니다. 막으려면 저장소의 필수 체크로 지정합니다.
+- 체크가 실패해도 merge는 막지 않습니다. 막으려면 위 «필수 체크»대로 지정합니다.
