@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const {
   TARBALL,
@@ -12,6 +13,7 @@ const {
 } = process.env;
 
 const MIN_NPM = [11, 5, 1];
+const PUBLISH_ARGS = ['--access', 'public'];
 
 function fail(message) {
   console.error(`::error::${message}`);
@@ -38,7 +40,7 @@ function checkNpmVersion() {
 }
 
 function readManifest() {
-  const json = execFileSync('tar', ['-xzOf', TARBALL, 'package/package.json'], {
+  const json = execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], {
     encoding: 'utf8',
   });
   return JSON.parse(json);
@@ -78,21 +80,26 @@ async function checkTag(version) {
   console.log(`tag ${tag}: ${SHA}`);
 }
 
-// npm publish와 같은 순서로 레지스트리를 고른다: 스코프별 설정, 그다음 기본값
-function publishRegistry(manifest) {
-  if (manifest.publishConfig?.registry) {
-    fail(
-      'publishConfig.registry is not supported; set the registry in the npm config instead',
-    );
-  }
-  const scope = manifest.name.startsWith('@')
-    ? manifest.name.split('/')[0]
-    : '';
-  const get = (key) =>
-    execFileSync('npm', ['config', 'get', key], { encoding: 'utf8' }).trim();
-  let registry = scope ? get(`${scope}:registry`) : '';
-  if (!registry || registry === 'undefined') registry = get('registry');
-  return registry.replace(/\/?$/, '/');
+// 레지스트리는 npm이 스코프·`scope` 설정·publishConfig로 고르므로 npm 자신의 dry-run 출력에서 읽는다.
+// `--force`가 없으면 이미 있는 버전에서 dry-run이 그 레지스트리를 알리기 전에 실패한다
+function publishRegistry() {
+  const run = spawnSync(
+    'npm',
+    [
+      'publish',
+      tarball,
+      ...PUBLISH_ARGS,
+      '--dry-run',
+      '--force',
+      '--loglevel',
+      'notice',
+    ],
+    { encoding: 'utf8' },
+  );
+  if (run.status !== 0) fail(`npm publish --dry-run failed:\n${run.stderr}`);
+  const match = /Publishing to (\S+) with tag/.exec(run.stderr);
+  if (!match) fail('could not read the registry from npm publish --dry-run');
+  return match[1].replace(/\/?$/, '/');
 }
 
 async function publishedGitHead(registry, name, version) {
@@ -113,6 +120,8 @@ async function publishedGitHead(registry, name, version) {
 
 if (!TARBALL || !SHA || !GITHUB_REPOSITORY)
   fail('TARBALL, SHA and GITHUB_REPOSITORY are required');
+// `dir/x.tgz` 같은 상대 경로는 npm이 GitHub 저장소 약칭으로 읽는다
+const tarball = resolve(TARBALL);
 checkNpmVersion();
 
 const manifest = readManifest();
@@ -123,7 +132,7 @@ if (manifest.gitHead !== SHA)
 
 await checkTag(version);
 
-const registry = publishRegistry(manifest);
+const registry = publishRegistry();
 console.log(`registry: ${registry}`);
 const published = await publishedGitHead(registry, name, version);
 if (published.exists) {
@@ -139,7 +148,7 @@ if (published.exists) {
   console.log(`${name}@${version} is not published; dry run stops here`);
   setOutput('dry-run');
 } else {
-  execFileSync('npm', ['publish', TARBALL, '--access', 'public'], {
+  execFileSync('npm', ['publish', tarball, ...PUBLISH_ARGS], {
     stdio: 'inherit',
   });
   setOutput('published');
