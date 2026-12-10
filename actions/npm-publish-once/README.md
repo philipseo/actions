@@ -61,4 +61,5 @@ Get `<commit SHA>` and `<tag>` the same way as in the [security scan docs](../..
 
 - The skip decision trusts `gitHead` in the registry. If someone publishes the same version by hand with a matching `gitHead`, the action treats it as its own. Restrict token publishing on npmjs.com after the first trusted publish.
 - The tag must be `v<version>`.
+- A registry URL that npm masks in its log, one with credentials or a UUID in the path, fails.
 - It does not create tags or GitHub releases.

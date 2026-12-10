@@ -99,6 +99,12 @@ function publishRegistry() {
   if (run.status !== 0) fail(`npm publish --dry-run failed:\n${run.stderr}`);
   const match = /Publishing to (\S+) with tag/.exec(run.stderr);
   if (!match) fail('could not read the registry from npm publish --dry-run');
+  // npm은 로그에서 비밀번호와 경로 속 UUID를 `***`로 가리므로, 가려진 주소로 조회하면 엉뚱한 404를 받는다
+  if (match[1].includes('***')) {
+    fail(
+      `npm redacted the registry URL (${match[1]}); use a registry URL without credentials or UUIDs`,
+    );
+  }
   return match[1].replace(/\/?$/, '/');
 }
 
