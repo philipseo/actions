@@ -32,7 +32,7 @@ In order, and it stops at the first failure:
 | The version, with no `gitHead`             | Fail                              |
 | An error, or no answer                     | Fail                              |
 
-It publishes with `npm publish <tarball> --access public`, using the registry in the npm config.
+It looks up and publishes to the same registry, the one npm picks for the package: the scope's `@<scope>:registry` setting if there is one, otherwise `registry`. Then it runs `npm publish <tarball> --access public`. A tarball with `publishConfig.registry` fails; set the registry in the npm config instead.
 
 ## Usage
 

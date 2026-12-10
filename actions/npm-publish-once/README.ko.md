@@ -32,7 +32,7 @@
 | 버전이 있고 `gitHead`가 없음         | 실패                     |
 | 오류 또는 응답 없음                  | 실패                     |
 
-게시는 npm 설정의 레지스트리로 `npm publish <tarball> --access public`을 실행합니다.
+조회와 게시는 npm이 이 패키지에 쓰는 레지스트리 하나로 합니다. 스코프의 `@<스코프>:registry` 설정이 있으면 그것을, 없으면 `registry`를 씁니다. 그다음 `npm publish <tarball> --access public`을 실행합니다. tarball에 `publishConfig.registry`가 있으면 실패합니다. 레지스트리는 npm 설정에 둡니다.
 
 ## 쓰는 법
 

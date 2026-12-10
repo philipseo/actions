@@ -78,12 +78,24 @@ async function checkTag(version) {
   console.log(`tag ${tag}: ${SHA}`);
 }
 
-async function publishedGitHead(name, version) {
-  const registry = execFileSync('npm', ['config', 'get', 'registry'], {
-    encoding: 'utf8',
-  })
-    .trim()
-    .replace(/\/?$/, '/');
+// npm publish와 같은 순서로 레지스트리를 고른다: 스코프별 설정, 그다음 기본값
+function publishRegistry(manifest) {
+  if (manifest.publishConfig?.registry) {
+    fail(
+      'publishConfig.registry is not supported; set the registry in the npm config instead',
+    );
+  }
+  const scope = manifest.name.startsWith('@')
+    ? manifest.name.split('/')[0]
+    : '';
+  const get = (key) =>
+    execFileSync('npm', ['config', 'get', key], { encoding: 'utf8' }).trim();
+  let registry = scope ? get(`${scope}:registry`) : '';
+  if (!registry || registry === 'undefined') registry = get('registry');
+  return registry.replace(/\/?$/, '/');
+}
+
+async function publishedGitHead(registry, name, version) {
   const url = registry + name.replace('/', '%2f');
   let response;
   try {
@@ -111,7 +123,9 @@ if (manifest.gitHead !== SHA)
 
 await checkTag(version);
 
-const published = await publishedGitHead(name, version);
+const registry = publishRegistry(manifest);
+console.log(`registry: ${registry}`);
+const published = await publishedGitHead(registry, name, version);
 if (published.exists) {
   if (!published.gitHead)
     fail(`${name}@${version} is already published without gitHead`);
