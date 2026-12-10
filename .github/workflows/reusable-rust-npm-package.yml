@@ -1,0 +1,304 @@
+name: Reusable Rust npm Package
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: Name of the Cargo binary and the npm bin command.
+        required: true
+        type: string
+      smoke:
+        description: Optional bash script that tests the binary at the path in BIN. Runs from the repository root.
+        required: false
+        type: string
+        default: ''
+      cargo-args:
+        description: Optional extra arguments for cargo build, split on whitespace.
+        required: false
+        type: string
+        default: ''
+    outputs:
+      artifact-name:
+        description: Name of the artifact that holds the npm tarball.
+        value: ${{ jobs.package.outputs.artifact-name }}
+      tarball:
+        description: File name of the npm tarball inside the artifact.
+        value: ${{ jobs.package.outputs.tarball }}
+      version:
+        description: Version from package.json.
+        value: ${{ jobs.package.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.asset }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - asset: linux-x64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            rustflags: -C target-feature=+crt-static -C link-self-contained=yes
+          - asset: linux-arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            rustflags: -C target-feature=+crt-static -C link-self-contained=yes
+          - asset: darwin-x64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+            rustflags: ''
+          - asset: darwin-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+            rustflags: ''
+          - asset: win32-x64
+            runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            rustflags: -C target-feature=+crt-static
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Read version
+        id: meta
+        shell: bash
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          [[ "$NAME" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || { echo "::error::name must match ^[a-z0-9][a-z0-9._-]*\$: $NAME"; exit 1; }
+          echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust target
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        # rust-toolchain.toml이 있으면 cargo를 처음 부를 때 그 버전이 설치되고, 이후 rustup 명령이 그 버전에 적용된다
+        run: |
+          cargo --version
+          rustup target add "$TARGET"
+          rustup component add llvm-tools
+
+      - name: Install musl tools
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends musl-tools
+
+      - name: Build
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          TARGET_RUSTFLAGS: ${{ matrix.rustflags }}
+          CARGO_ARGS: ${{ inputs.cargo-args }}
+        run: |
+          key=$(tr 'a-z-' 'A-Z_' <<< "$TARGET")
+          if [ -n "$TARGET_RUSTFLAGS" ]; then export "CARGO_TARGET_${key}_RUSTFLAGS=$TARGET_RUSTFLAGS"; fi
+          # libwebp 같은 C 의존성도 musl로 컴파일해야 정적 링크가 된다
+          if [[ "$TARGET" == *-linux-musl ]]; then export "CC_${TARGET//-/_}=musl-gcc"; fi
+          read -ra extra <<< "$CARGO_ARGS"
+          cargo build --release --locked --target "$TARGET" ${extra[@]+"${extra[@]}"}
+
+      - name: Stage binary
+        id: stage
+        shell: bash
+        env:
+          NAME: ${{ inputs.name }}
+          TARGET: ${{ matrix.target }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          file="$NAME"
+          if [ "$RUNNER_OS" = Windows ]; then file="$NAME.exe"; fi
+          mkdir -p "out/$ASSET"
+          cp "target/$TARGET/release/$file" "out/$ASSET/$file"
+          echo "path=out/$ASSET/$file" >> "$GITHUB_OUTPUT"
+
+      - name: Check version
+        shell: bash
+        env:
+          BIN: ${{ steps.stage.outputs.path }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          out=$("./$BIN" --version)
+          echo "$out"
+          grep -qwF -- "$VERSION" <<< "$out" || { echo "::error::--version does not contain $VERSION"; exit 1; }
+
+      - name: Check static linking
+        if: ${{ runner.os != 'macOS' }}
+        shell: bash
+        env:
+          BIN: ${{ steps.stage.outputs.path }}
+        run: |
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          tools="$(rustc --print sysroot)/lib/rustlib/$host/bin"
+          if [ "$RUNNER_OS" = Windows ]; then
+            report=$("$tools/llvm-objdump.exe" -p "$BIN")
+            grep -i 'DLL Name' <<< "$report" || true
+            if grep -iE 'DLL Name: *(vcruntime|msvcp|api-ms-win-crt)' <<< "$report"; then
+              echo "::error::linked to the C runtime DLL"; exit 1
+            fi
+          else
+            report=$("$tools/llvm-readobj" --program-headers --dynamic-table "$BIN")
+            if grep -E 'PT_INTERP|NEEDED' <<< "$report"; then
+              echo "::error::not statically linked"; exit 1
+            fi
+          fi
+          echo "no dynamic C runtime dependency"
+
+      - name: Smoke test
+        if: ${{ inputs.smoke != '' }}
+        shell: bash
+        env:
+          BIN: ${{ github.workspace }}/${{ steps.stage.outputs.path }}
+          SMOKE: ${{ inputs.smoke }}
+        run: bash -euo pipefail -c "$SMOKE"
+
+      - name: Smoke test on Alpine
+        if: ${{ runner.os == 'Linux' }}
+        shell: bash
+        env:
+          BIN: ${{ steps.stage.outputs.path }}
+          SMOKE: ${{ inputs.smoke }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e "BIN=/work/$BIN" -e SMOKE -e VERSION \
+            alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf \
+            sh -c 'apk add --no-cache bash > /dev/null && "$BIN" --version | grep -qwF -- "$VERSION" && if [ -n "$SMOKE" ]; then bash -euo pipefail -c "$SMOKE"; fi'
+
+      - name: Upload binary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-npm-bin-${{ matrix.asset }}
+          path: out
+          if-no-files-found: error
+
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      artifact-name: rust-npm-package
+      tarball: ${{ steps.pack.outputs.tarball }}
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+
+      - name: Download binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rust-npm-bin-*
+          path: bin
+          merge-multiple: true
+
+      - name: Pack
+        id: pack
+        shell: bash
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          test -f "bin/$NAME.js" || { echo "::error::missing wrapper bin/$NAME.js"; exit 1; }
+          test -f "bin/win32-x64/$NAME.exe" || { echo "::error::missing bin/win32-x64/$NAME.exe"; exit 1; }
+          # artifact(ZIP)를 거치면 실행 권한이 빠진다
+          for asset in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            test -f "bin/$asset/$NAME" || { echo "::error::missing bin/$asset/$NAME"; exit 1; }
+            chmod 0755 "bin/$asset/$NAME"
+          done
+          # 게시 action이 레지스트리의 gitHead로 같은 커밋의 재실행인지 판단한다
+          npm pkg set "gitHead=$GITHUB_SHA"
+          mkdir dist
+          tarball=$(npm pack --pack-destination dist --json | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8"))[0].filename)')
+          tar -tvzf "dist/$tarball" | tee dist/listing.txt
+          for asset in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            grep -qE "^-rwx.* package/bin/$asset/$NAME$" dist/listing.txt || { echo "::error::bin/$asset/$NAME is missing or not executable in the tarball"; exit 1; }
+          done
+          grep -qE " package/bin/win32-x64/$NAME\.exe$" dist/listing.txt || { echo "::error::bin/win32-x64/$NAME.exe is missing in the tarball"; exit 1; }
+          grep -qE " package/bin/$NAME\.js$" dist/listing.txt || { echo "::error::bin/$NAME.js is missing in the tarball"; exit 1; }
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+          echo "$tarball: $(wc -c < "dist/$tarball") bytes"
+
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-npm-package
+          path: dist/${{ steps.pack.outputs.tarball }}
+          if-no-files-found: error
+
+  install-test:
+    name: install-test (${{ matrix.asset }})
+    needs: package
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        include:
+          - asset: linux-x64
+            runner: ubuntu-24.04
+          - asset: linux-arm64
+            runner: ubuntu-24.04-arm
+          - asset: darwin-x64
+            runner: macos-15-intel
+          - asset: darwin-arm64
+            runner: macos-15
+          - asset: win32-x64
+            runner: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+
+      - name: Download package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rust-npm-package
+          path: ${{ runner.temp }}/package
+
+      - name: Install
+        id: install
+        shell: bash
+        env:
+          NAME: ${{ inputs.name }}
+          TARBALL: ${{ needs.package.outputs.tarball }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          dir="$RUNNER_TEMP/install"
+          if command -v cygpath > /dev/null; then dir=$(cygpath -u "$dir"); fi
+          mkdir -p "$dir"
+          cd "$dir"
+          # package.json이 없으면 npm이 상위 폴더를 프로젝트로 잡는다
+          echo '{"private":true}' > package.json
+          npm install --no-audit --no-fund "../package/$TARBALL"
+          out=$(npx --no-install "$NAME" --version)
+          echo "$out"
+          grep -qwF -- "$VERSION" <<< "$out" || { echo "::error::installed --version does not contain $VERSION"; exit 1; }
+          echo "bin=$dir/node_modules/.bin/$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        if: ${{ inputs.smoke != '' }}
+        shell: bash
+        env:
+          BIN: ${{ steps.install.outputs.bin }}
+          SMOKE: ${{ inputs.smoke }}
+        run: bash -euo pipefail -c "$SMOKE"
