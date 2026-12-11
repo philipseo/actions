@@ -1,0 +1,43 @@
+name: npm publish
+description: Publish an npm tarball made by reusable-rust-npm-package.yml, or skip it when the registry already has the same version from the same commit.
+
+inputs:
+  tarball:
+    description: Path to the npm tarball.
+    required: true
+  sha:
+    description: Commit the tarball was built from. It must match gitHead in the tarball.
+    required: false
+    default: ${{ github.sha }}
+  dry-run:
+    description: Set to 'true' to run every check and stop before publishing.
+    required: false
+    default: 'false'
+  github-token:
+    description: Token to read the v<version> tag. Needs contents read.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  result:
+    description: published, skipped or dry-run.
+    value: ${{ steps.publish.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24.23.0
+        package-manager-cache: false
+
+    - name: Publish
+      id: publish
+      shell: bash
+      env:
+        TARBALL: ${{ inputs.tarball }}
+        SHA: ${{ inputs.sha }}
+        DRY_RUN: ${{ inputs.dry-run }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: node "$GITHUB_ACTION_PATH/publish.mjs"

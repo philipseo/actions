@@ -10,12 +10,14 @@
 | -------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | `reusable-security-scan.yml`           | PR을 zizmor, gitleaks, OSV-Scanner, Semgrep으로 검사합니다.                                         | [문서](docs/workflows/reusable-security-scan.ko.md)           |
 | `reusable-security-scan-scheduled.yml` | 정한 주기로 기본 브랜치에서 새 취약점과 비밀값을 찾아 이슈로 알리고, 설정하면 Discord로도 알립니다. | [문서](docs/workflows/reusable-security-scan-scheduled.ko.md) |
+| `reusable-rust-npm-package.yml`        | Rust 명령줄 도구를 다섯 환경용으로 빌드해 npm 패키지 하나로 묶고, 환경마다 설치해 시험합니다.       | [문서](docs/workflows/reusable-rust-npm-package.ko.md)        |
 
 ## Action
 
-| Action                   | 하는 일                                  | 문서                                        |
-| ------------------------ | ---------------------------------------- | ------------------------------------------- |
-| `actions/discord-notify` | 봇으로 Discord 채널에 메시지를 보냅니다. | [문서](actions/discord-notify/README.ko.md) |
+| Action                   | 하는 일                                                                          | 문서                                        |
+| ------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------- |
+| `actions/discord-notify` | 봇으로 Discord 채널에 메시지를 보냅니다.                                         | [문서](actions/discord-notify/README.ko.md) |
+| `actions/npm-publish`    | npm tarball을 버전마다 한 번만 게시하고, 같은 커밋이 이미 게시했으면 건너뜁니다. | [문서](actions/npm-publish/README.ko.md)    |
 
 ## 그 외
 
