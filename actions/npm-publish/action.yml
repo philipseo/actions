@@ -1,4 +1,4 @@
-name: npm publish once
+name: npm publish
 description: Publish an npm tarball made by reusable-rust-npm-package.yml, or skip it when the registry already has the same version from the same commit.
 
 inputs:

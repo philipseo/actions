@@ -2,7 +2,7 @@
 
 [English](reusable-rust-npm-package.md) | [한국어](reusable-rust-npm-package.ko.md)
 
-Rust 명령줄 도구를 다섯 환경용으로 빌드해 npm 패키지 하나에 모두 넣습니다. 그래서 어느 환경에서든 `npx <패키지>`로 실행됩니다. 그다음 바로 그 패키지를 환경마다 설치해 실행해 봅니다. 게시는 하지 않습니다. 게시는 호출하는 쪽에서 [`actions/npm-publish-once`](../../actions/npm-publish-once/README.ko.md)로 합니다.
+Rust 명령줄 도구를 다섯 환경용으로 빌드해 npm 패키지 하나에 모두 넣습니다. 그래서 어느 환경에서든 `npx <패키지>`로 실행됩니다. 그다음 바로 그 패키지를 환경마다 설치해 실행해 봅니다. 게시는 하지 않습니다. 게시는 호출하는 쪽에서 [`actions/npm-publish`](../../actions/npm-publish/README.ko.md)로 합니다.
 
 | job                     | 도는 곳                                | 실패하는 경우                                                                                                                                                                                 |
 | ----------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,7 +47,7 @@ Rust 명령줄 도구를 다섯 환경용으로 빌드해 npm 패키지 하나�
 | `tarball`       | artifact 안 tarball 파일 이름. |
 | `version`       | `package.json`의 버전.         |
 
-tarball의 `package.json`에는 `gitHead`로 workflow가 돈 커밋이 들어갑니다. `actions/npm-publish-once`는 이 값으로 같은 커밋의 재실행인지 다른 커밋인지 가립니다.
+tarball의 `package.json`에는 `gitHead`로 workflow가 돈 커밋이 들어갑니다. `actions/npm-publish`는 이 값으로 같은 커밋의 재실행인지 다른 커밋인지 가립니다.
 
 ## 쓰는 법
 
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/download-artifact@<커밋 SHA> # <태그>
         with:
           name: ${{ needs.build.outputs.artifact-name }}
-      - uses: philipseo/actions/actions/npm-publish-once@<커밋 SHA> # <태그>
+      - uses: philipseo/actions/actions/npm-publish@<커밋 SHA> # <태그>
         with:
           tarball: ${{ needs.build.outputs.tarball }}
 ```

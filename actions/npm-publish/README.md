@@ -1,4 +1,4 @@
-# npm publish once (`actions/npm-publish-once`)
+# npm publish (`actions/npm-publish`)
 
 [English](README.md) | [한국어](README.ko.md)
 
@@ -50,7 +50,7 @@ publish:
     - uses: actions/download-artifact@<commit SHA> # <tag>
       with:
         name: ${{ needs.build.outputs.artifact-name }}
-    - uses: philipseo/actions/actions/npm-publish-once@<commit SHA> # <tag>
+    - uses: philipseo/actions/actions/npm-publish@<commit SHA> # <tag>
       with:
         tarball: ${{ needs.build.outputs.tarball }}
 ```

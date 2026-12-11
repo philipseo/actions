@@ -14,10 +14,10 @@
 
 ## Action
 
-| Action                     | 하는 일                                                                          | 문서                                          |
-| -------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| `actions/discord-notify`   | 봇으로 Discord 채널에 메시지를 보냅니다.                                         | [문서](actions/discord-notify/README.ko.md)   |
-| `actions/npm-publish-once` | npm tarball을 버전마다 한 번만 게시하고, 같은 커밋이 이미 게시했으면 건너뜁니다. | [문서](actions/npm-publish-once/README.ko.md) |
+| Action                   | 하는 일                                                                          | 문서                                        |
+| ------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------- |
+| `actions/discord-notify` | 봇으로 Discord 채널에 메시지를 보냅니다.                                         | [문서](actions/discord-notify/README.ko.md) |
+| `actions/npm-publish`    | npm tarball을 버전마다 한 번만 게시하고, 같은 커밋이 이미 게시했으면 건너뜁니다. | [문서](actions/npm-publish/README.ko.md)    |
 
 ## 그 외
 

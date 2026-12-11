@@ -14,10 +14,10 @@ Reusable GitHub Actions workflows, actions and a Renovate preset for personal pr
 
 ## Actions
 
-| Action                     | What it does                                                                                       | Docs                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `actions/discord-notify`   | Posts a message to a Discord channel as a bot.                                                     | [Docs](actions/discord-notify/README.md)   |
-| `actions/npm-publish-once` | Publishes an npm tarball once per version, and skips it when the same commit already published it. | [Docs](actions/npm-publish-once/README.md) |
+| Action                   | What it does                                                                                       | Docs                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `actions/discord-notify` | Posts a message to a Discord channel as a bot.                                                     | [Docs](actions/discord-notify/README.md) |
+| `actions/npm-publish`    | Publishes an npm tarball once per version, and skips it when the same commit already published it. | [Docs](actions/npm-publish/README.md)    |
 
 ## Other
 

@@ -2,7 +2,7 @@
 
 [English](reusable-rust-npm-package.md) | [한국어](reusable-rust-npm-package.ko.md)
 
-Builds a Rust command-line tool for five platforms and packs all of them into one npm package, so `npx <package>` runs on any of them. Then it installs that exact package on each platform and runs it. It does not publish; publish the package from the caller with [`actions/npm-publish-once`](../../actions/npm-publish-once/README.md).
+Builds a Rust command-line tool for five platforms and packs all of them into one npm package, so `npx <package>` runs on any of them. Then it installs that exact package on each platform and runs it. It does not publish; publish the package from the caller with [`actions/npm-publish`](../../actions/npm-publish/README.md).
 
 | Job                         | Runs on                                               | Fails when                                                                                                                                                                                                                         |
 | --------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,7 +47,7 @@ Folder names are `process.platform-process.arch` in Node.js, so the wrapper can 
 | `tarball`       | File name of the tarball inside the artifact. |
 | `version`       | Version from `package.json`.                  |
 
-The tarball's `package.json` has `gitHead` set to the commit the workflow ran on. `actions/npm-publish-once` uses it to tell a re-run of the same commit from a different commit.
+The tarball's `package.json` has `gitHead` set to the commit the workflow ran on. `actions/npm-publish` uses it to tell a re-run of the same commit from a different commit.
 
 ## Usage
 
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/download-artifact@<commit SHA> # <tag>
         with:
           name: ${{ needs.build.outputs.artifact-name }}
-      - uses: philipseo/actions/actions/npm-publish-once@<commit SHA> # <tag>
+      - uses: philipseo/actions/actions/npm-publish@<commit SHA> # <tag>
         with:
           tarball: ${{ needs.build.outputs.tarball }}
 ```

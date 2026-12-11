@@ -1,4 +1,4 @@
-# npm 한 번만 게시 (`actions/npm-publish-once`)
+# npm 게시 (`actions/npm-publish`)
 
 [English](README.md) | [한국어](README.ko.md)
 
@@ -50,7 +50,7 @@ publish:
     - uses: actions/download-artifact@<커밋 SHA> # <태그>
       with:
         name: ${{ needs.build.outputs.artifact-name }}
-    - uses: philipseo/actions/actions/npm-publish-once@<커밋 SHA> # <태그>
+    - uses: philipseo/actions/actions/npm-publish@<커밋 SHA> # <태그>
       with:
         tarball: ${{ needs.build.outputs.tarball }}
 ```
