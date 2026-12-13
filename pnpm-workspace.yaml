@@ -1,3 +1,6 @@
 # Renovate 공용 설정의 minimumReleaseAge(7일)와 맞춘다
 minimumReleaseAge: 10080
 minimumReleaseAgeExcludePrune: true
+
+allowBuilds:
+  lefthook: true
