@@ -15,8 +15,9 @@
       "description": "lefthook remotes pinned to @philipseo/lefthook-config tags in philipseo/toolkit",
       "managerFilePatterns": ["/(^|/)lefthook(-local)?\\.ya?ml$/"],
       "matchStrings": [
-        "(?:^|\\n)[ \\t]*(?:-[ \\t]+)?git_url:[ \\t]*['\"]?https://github\\.com/(?<depName>philipseo/toolkit)(?:\\.git)?['\"]?[ \\t]*\\r?\\n[ \\t]*ref:[ \\t]*['\"]?@philipseo/lefthook-config@(?<currentValue>[^'\"\\s]+)['\"]?"
+        "(?:^|\\n)[ \\t]*(?:-[ \\t]+)?git_url:[ \\t]*['\"]?https://github\\.com/(?<packageName>philipseo/toolkit)(?:\\.git)?['\"]?[ \\t]*\\r?\\n[ \\t]*ref:[ \\t]*['\"]?@philipseo/lefthook-config@(?<currentValue>[^'\"\\s]+)['\"]?"
       ],
+      "depNameTemplate": "@philipseo/lefthook-config",
       "datasourceTemplate": "github-tags",
       "extractVersionTemplate": "^@philipseo/lefthook-config@(?<version>.+)$"
     }
