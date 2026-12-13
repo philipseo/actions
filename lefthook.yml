@@ -1,0 +1,6 @@
+remotes:
+  - git_url: https://github.com/philipseo/toolkit
+    ref: '@philipseo/lefthook-config@0.1.0'
+    configs:
+      - packages/lefthook-config/prettier.yml
+      - packages/lefthook-config/gitleaks.yml

@@ -8,5 +8,17 @@
   "timezone": "Asia/Seoul",
   "schedule": ["* 6-10 * * 1"],
   "minimumReleaseAge": "7 days",
-  "internalChecksFilter": "strict"
+  "internalChecksFilter": "strict",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "lefthook remotes pinned to @philipseo/lefthook-config tags in philipseo/toolkit",
+      "managerFilePatterns": ["/(^|/)lefthook(-local)?\\.ya?ml$/"],
+      "matchStrings": [
+        "git_url:\\s*['\"]?https://github\\.com/(?<depName>philipseo/toolkit)(\\.git)?['\"]?\\s+ref:\\s*['\"]?@philipseo/lefthook-config@(?<currentValue>[^'\"\\s]+)['\"]?"
+      ],
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^@philipseo/lefthook-config@(?<version>.+)$"
+    }
+  ]
 }

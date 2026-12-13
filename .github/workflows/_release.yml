@@ -13,8 +13,6 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      HUSKY: 0
     steps:
       # 관리자 권한 GH_TOKEN을 checkout에 남겨 두어야 뒤의 git push가 main 보호를 넘어 릴리스 커밋을 올린다
       - name: Checkout # zizmor: ignore[artipacked]

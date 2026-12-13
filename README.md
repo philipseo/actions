@@ -21,9 +21,9 @@ Reusable GitHub Actions workflows, actions and a Renovate preset for personal pr
 
 ## Other
 
-| Name                    | What it does                                                                              | Docs                     |
-| ----------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
-| `renovate/default.json` | Renovate preset for the update schedule, minimum release age, and SHA and digest pinning. | [Docs](docs/renovate.md) |
+| Name                    | What it does                                                                                                           | Docs                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `renovate/default.json` | Renovate preset for the update schedule, minimum release age, SHA and digest pinning, and shared Lefthook config tags. | [Docs](docs/renovate.md) |
 
 ## Getting help
 
