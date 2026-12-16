@@ -1,49 +1,49 @@
-# Discord notify (`actions/discord-notify`)
+# Discord 알림 (`actions/discord-notify`)
 
-[English](README.md) | [한국어](README.ko.md)
+[한국어](README.md) | [English](README.en.md)
 
-Composite action that posts a message to a Discord channel as a bot. When `bot-token` or `channel-id` is empty it does nothing, so a workflow can make Discord optional. One bot can post to many channels, so every repository can share the same token and use its own channel.
+봇으로 Discord 채널에 메시지를 보내는 composite action입니다. `bot-token`이나 `channel-id`가 비어 있으면 아무것도 하지 않으므로, workflow에서 Discord를 선택 사항으로 둘 수 있습니다. 봇 하나가 여러 채널에 보낼 수 있어서, 모든 저장소가 같은 토큰을 쓰고 채널만 저장소마다 다르게 둡니다.
 
-| Input        | Required | Description                                                                                                                                                                                                                                                          |
-| ------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bot-token`  | No       | Discord bot token. Pass it from a secret.                                                                                                                                                                                                                            |
-| `channel-id` | No       | ID of the channel to post to.                                                                                                                                                                                                                                        |
-| `content`    | Yes      | Message text in Discord markdown. Text longer than 2,000 characters (the Discord limit) is cut. It is passed through an environment variable, so keep it well under 128 KiB in UTF-8 (the Linux limit for one variable); trim long text such as release notes first. |
+| 입력         | 필수   | 설명                                                                                                                                                                                          |
+| ------------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bot-token`  | 아니요 | Discord 봇 토큰. secret으로 넘깁니다.                                                                                                                                                         |
+| `channel-id` | 아니요 | 메시지를 보낼 채널 ID.                                                                                                                                                                        |
+| `content`    | 예     | Discord 마크다운 본문. 2,000자(Discord 한도)를 넘으면 자릅니다. 환경 변수로 넘기므로 UTF-8로 128 KiB(Linux의 변수 하나 한도)보다 넉넉히 작아야 합니다. 릴리스 노트처럼 긴 글은 먼저 줄입니다. |
 
-Mentions in the message, such as `@everyone`, do not notify anyone, and link previews are turned off.
+본문의 `@everyone` 같은 멘션은 알림을 울리지 않고, 링크 미리보기는 끕니다.
 
-## Usage
+## 쓰는 법
 
 ```yaml
 steps:
-  - uses: philipseo/actions/actions/discord-notify@<commit SHA> # <tag>
+  - uses: philipseo/actions/actions/discord-notify@<커밋 SHA> # <태그>
     with:
       bot-token: ${{ secrets.DISCORD_BOT_TOKEN }}
       channel-id: ${{ vars.DISCORD_CHANNEL_ID }}
       content: 'Deployed [${{ github.sha }}](<${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}>)'
 ```
 
-Get `<commit SHA>` and `<tag>` the same way as in the [security scan docs](../../docs/workflows/reusable-security-scan.md#usage). Inside this repository, use `$/actions/discord-notify` ([self-repository reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+`<커밋 SHA>`와 `<태그>`를 얻는 방법은 [보안 검사 문서](../../docs/workflows/reusable-security-scan.md#쓰는-법)와 같습니다. 이 저장소 안에서는 `$/actions/discord-notify`로 부릅니다([self-repository 참조](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
 
-## Set up a Discord bot
+## Discord 봇 만들기
 
-Do this once.
+한 번만 합니다.
 
-1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and select **New Application**.
-2. On the **Bot** page, select **Reset Token** and copy the token. It is shown only once.
-3. On the **OAuth2** page, open **URL Generator**. Check `bot` under Scopes, and `View Channels` and `Send Messages` under Bot Permissions. Open the generated URL and add the bot to your server.
-4. For a private channel, add the bot to the channel in the channel's permission settings.
+1. [Discord Developer Portal](https://discord.com/developers/applications)에서 **New Application**을 누릅니다.
+2. **Bot** 화면에서 **Reset Token**을 누르고 토큰을 복사합니다. 토큰은 이때 한 번만 보입니다.
+3. **OAuth2** 화면의 **URL Generator**에서 Scopes는 `bot`, Bot Permissions는 `View Channels`와 `Send Messages`를 고릅니다. 만들어진 URL을 열어 봇을 서버에 추가합니다.
+4. 비공개 채널이면 채널 권한 설정에서 봇을 채널에 추가합니다.
 
-For each repository:
+저장소마다:
 
-1. In Discord, turn on **User Settings → Advanced → Developer Mode**, right-click the channel and select **Copy Channel ID**.
-2. In the repository, open **Settings → Secrets and variables → Actions**. Add the token as the secret `DISCORD_BOT_TOKEN`, and the channel ID as the variable `DISCORD_CHANNEL_ID` (Variables tab).
+1. Discord에서 **사용자 설정 → 고급 → 개발자 모드**를 켜고, 채널을 오른쪽 클릭해 **채널 ID 복사**를 누릅니다.
+2. 저장소 **Settings → Secrets and variables → Actions**에서 토큰은 secret `DISCORD_BOT_TOKEN`, 채널 ID는 변수 `DISCORD_CHANNEL_ID`(Variables 탭)로 넣습니다.
 
-With the GitHub CLI, copy the token to the clipboard and run this for each repository:
+GitHub CLI로는 토큰을 클립보드에 복사해 두고 저장소마다 실행합니다.
 
 ```sh
 pbpaste | gh secret set DISCORD_BOT_TOKEN -R <owner>/<repo>
-gh variable set DISCORD_CHANNEL_ID -R <owner>/<repo> --body <channel ID>
+gh variable set DISCORD_CHANNEL_ID -R <owner>/<repo> --body <채널 ID>
 ```
 
-Personal accounts have no account-wide Actions secrets, and on GitHub Free, organization secrets are not available to private repositories ([docs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)), so each repository needs its own copy.
+개인 계정에는 계정 전체에 걸리는 Actions secret이 없고, GitHub Free에서는 조직 secret을 비공개 저장소가 읽지 못하므로([문서](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)) 저장소마다 넣어야 합니다.

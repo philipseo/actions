@@ -1,55 +1,55 @@
-# Rust npm package (`reusable-rust-npm-package.yml`)
+# Rust npm 패키지 (`reusable-rust-npm-package.yml`)
 
-[English](reusable-rust-npm-package.md) | [한국어](reusable-rust-npm-package.ko.md)
+[한국어](reusable-rust-npm-package.md) | [English](reusable-rust-npm-package.en.md)
 
-Builds a Rust command-line tool for five platforms and packs all of them into one npm package, so `npx <package>` runs on any of them. Then it installs that exact package on each platform and runs it. It does not publish; publish the package from the caller with [`actions/npm-publish`](../../actions/npm-publish/README.md).
+Rust 명령줄 도구를 다섯 환경용으로 빌드해 npm 패키지 하나에 모두 넣습니다. 그래서 어느 환경에서든 `npx <패키지>`로 실행됩니다. 그다음 바로 그 패키지를 환경마다 설치해 실행해 봅니다. 게시는 하지 않습니다. 게시는 호출하는 쪽에서 [`actions/npm-publish`](../../actions/npm-publish/README.md)로 합니다.
 
-| Job                         | Runs on                                               | Fails when                                                                                                                                                                                                                         |
-| --------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build (<platform>)`        | One runner per platform (see [Platforms](#platforms)) | `cargo build --release --locked` fails, `--version` does not print the `package.json` version, the Linux or Windows binary links to the C runtime dynamically, or the smoke test fails (on Linux, also inside an Alpine container) |
-| `package`                   | `ubuntu-24.04`                                        | A binary or the wrapper is missing from the tarball, or a non-Windows binary is not executable in it                                                                                                                               |
-| `install-test (<platform>)` | One runner per platform                               | `npm install <tarball>` fails, `npx <name> --version` does not print the version, or the smoke test fails with the installed command                                                                                               |
+| job                     | 도는 곳                                | 실패하는 경우                                                                                                                                                                                 |
+| ----------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build (<환경>)`        | 환경마다 러너 하나([환경](#환경) 참고) | `cargo build --release --locked` 실패, `--version`이 `package.json` 버전을 출력하지 않음, Linux·Windows 실행 파일이 C 런타임에 동적 연결됨, smoke 시험 실패(Linux는 Alpine 컨테이너 안에서도) |
+| `package`               | `ubuntu-24.04`                         | tarball에 실행 파일이나 래퍼가 없음, Windows 외 실행 파일에 실행 권한이 없음                                                                                                                  |
+| `install-test (<환경>)` | 환경마다 러너 하나                     | `npm install <tarball>` 실패, `npx <이름> --version`이 버전을 출력하지 않음, 설치한 명령으로 smoke 시험 실패                                                                                  |
 
-## Platforms
+## 환경
 
-| Folder in the package | Rust target                  | Runner             | Notes                       |
-| --------------------- | ---------------------------- | ------------------ | --------------------------- |
-| `bin/linux-x64`       | `x86_64-unknown-linux-musl`  | `ubuntu-24.04`     | Static, runs on any Linux   |
-| `bin/linux-arm64`     | `aarch64-unknown-linux-musl` | `ubuntu-24.04-arm` | Static, runs on any Linux   |
-| `bin/darwin-x64`      | `x86_64-apple-darwin`        | `macos-15-intel`   |                             |
-| `bin/darwin-arm64`    | `aarch64-apple-darwin`       | `macos-15`         |                             |
-| `bin/win32-x64`       | `x86_64-pc-windows-msvc`     | `windows-2025`     | C runtime linked statically |
+| 패키지 안 폴더     | Rust target                  | 러너               | 비고                             |
+| ------------------ | ---------------------------- | ------------------ | -------------------------------- |
+| `bin/linux-x64`    | `x86_64-unknown-linux-musl`  | `ubuntu-24.04`     | 정적 연결, 어느 Linux에서나 실행 |
+| `bin/linux-arm64`  | `aarch64-unknown-linux-musl` | `ubuntu-24.04-arm` | 정적 연결, 어느 Linux에서나 실행 |
+| `bin/darwin-x64`   | `x86_64-apple-darwin`        | `macos-15-intel`   |                                  |
+| `bin/darwin-arm64` | `aarch64-apple-darwin`       | `macos-15`         |                                  |
+| `bin/win32-x64`    | `x86_64-pc-windows-msvc`     | `windows-2025`     | C 런타임 정적 연결               |
 
-Folder names are `process.platform-process.arch` in Node.js, so the wrapper can pick the binary from them.
+폴더 이름은 Node.js의 `process.platform-process.arch`라서 래퍼가 이 이름으로 실행 파일을 고릅니다.
 
-## What the repository needs
+## 저장소에 필요한 것
 
-- A Cargo binary named `<name>`.
-- `package.json` with the same version the binary prints for `--version`, `"bin": { "<name>": "bin/<name>.js" }`, and `bin/` in `files`. Change the version in a commit before running the workflow; the workflow does not bump it.
-- `bin/<name>.js`, a Node.js wrapper that runs `bin/<process.platform>-<process.arch>/<name>` (`<name>.exe` on Windows) with the same arguments and exits with its exit code.
-- `Cargo.lock` committed.
-- No `rustflags` in `.cargo/config.toml`. The workflow sets the static linking flags per target, and Cargo ignores them when `RUSTFLAGS` is set and adds them to matching `target.<cfg>.rustflags` ([Cargo docs](https://doc.rust-lang.org/cargo/reference/config.html#buildrustflags)). The static linking check still catches a wrong result.
-- Optionally `rust-toolchain.toml` to pin the Rust version. Without it, each runner's preinstalled stable Rust is used.
+- 이름이 `<이름>`인 Cargo 실행 파일.
+- `package.json`: 실행 파일이 `--version`으로 출력하는 것과 같은 버전, `"bin": { "<이름>": "bin/<이름>.js" }`, `files`에 `bin/`. 버전은 workflow를 돌리기 전에 커밋으로 바꿉니다. workflow는 버전을 올리지 않습니다.
+- `bin/<이름>.js`: `bin/<process.platform>-<process.arch>/<이름>`(Windows는 `<이름>.exe`)을 같은 인자로 실행하고 그 종료 코드로 끝나는 Node.js 래퍼.
+- 커밋된 `Cargo.lock`.
+- `.cargo/config.toml`에 `rustflags`를 두지 않습니다. workflow가 target마다 정적 연결 플래그를 넣는데, Cargo는 `RUSTFLAGS`가 있으면 이 플래그를 무시하고, 맞는 `target.<cfg>.rustflags`가 있으면 합칩니다([Cargo 문서](https://doc.rust-lang.org/cargo/reference/config.html#buildrustflags)). 결과가 잘못되면 정적 연결 검사가 잡습니다.
+- 선택: Rust 버전을 고정하는 `rust-toolchain.toml`. 없으면 러너마다 미리 설치된 stable Rust를 씁니다.
 
-## Inputs
+## 입력
 
-| Input        | Required | Description                                                                                                                                                                                                                            |
-| ------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`       | Yes      | Cargo binary name, also the npm command name. Lowercase letters, digits, `.`, `_` and `-`.                                                                                                                                             |
-| `smoke`      | No       | Bash script that tests the binary. It runs with `bash -euo pipefail` from the repository root, and gets the path of the command to test in `BIN` (no arguments). Write files into a `mktemp -d` folder. See [Smoke test](#smoke-test). |
-| `cargo-args` | No       | Extra `cargo build` arguments, such as `--features x`. Split on whitespace; quotes are not parsed.                                                                                                                                     |
+| 입력         | 필수   | 설명                                                                                                                                                                                                   |
+| ------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`       | 예     | Cargo 실행 파일 이름이자 npm 명령 이름. 소문자, 숫자, `.`, `_`, `-`.                                                                                                                                   |
+| `smoke`      | 아니요 | 실행 파일을 시험하는 bash 스크립트. 저장소 루트에서 `bash -euo pipefail`로 돌고, 시험할 명령의 경로를 `BIN`으로 받습니다(인자 없음). 파일은 `mktemp -d` 폴더에 씁니다. [smoke 시험](#smoke-시험) 참고. |
+| `cargo-args` | 아니요 | `cargo build`에 더할 인자(예: `--features x`). 공백으로 나누며 따옴표는 해석하지 않습니다.                                                                                                             |
 
-## Outputs
+## 출력
 
-| Output          | Description                                   |
-| --------------- | --------------------------------------------- |
-| `artifact-name` | Name of the artifact that holds the tarball.  |
-| `tarball`       | File name of the tarball inside the artifact. |
-| `version`       | Version from `package.json`.                  |
+| 출력            | 설명                           |
+| --------------- | ------------------------------ |
+| `artifact-name` | tarball이 든 artifact 이름.    |
+| `tarball`       | artifact 안 tarball 파일 이름. |
+| `version`       | `package.json`의 버전.         |
 
-The tarball's `package.json` has `gitHead` set to the commit the workflow ran on. `actions/npm-publish` uses it to tell a re-run of the same commit from a different commit.
+tarball의 `package.json`에는 `gitHead`로 workflow가 돈 커밋이 들어갑니다. `actions/npm-publish`는 이 값으로 같은 커밋의 재실행인지 다른 커밋인지 가립니다.
 
-## Usage
+## 쓰는 법
 
 ```yaml
 name: Release
@@ -61,7 +61,7 @@ on:
       - 'src/**'
       - 'Cargo.*'
       - 'package.json'
-      - 'bin/<name>.js'
+      - 'bin/<이름>.js'
       - '.github/workflows/release.yml'
 
 permissions: {}
@@ -70,9 +70,9 @@ jobs:
   build:
     permissions:
       contents: read
-    uses: philipseo/actions/.github/workflows/reusable-rust-npm-package.yml@<commit SHA> # <tag>
+    uses: philipseo/actions/.github/workflows/reusable-rust-npm-package.yml@<커밋 SHA> # <태그>
     with:
-      name: <name>
+      name: <이름>
       smoke: |
         out=$(mktemp -d)
         "$BIN" --help > "$out/help.txt"
@@ -87,31 +87,31 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@<commit SHA> # <tag>
+      - uses: actions/download-artifact@<커밋 SHA> # <태그>
         with:
           name: ${{ needs.build.outputs.artifact-name }}
-      - uses: philipseo/actions/actions/npm-publish@<commit SHA> # <tag>
+      - uses: philipseo/actions/actions/npm-publish@<커밋 SHA> # <태그>
         with:
           tarball: ${{ needs.build.outputs.tarball }}
 ```
 
-Get `<commit SHA>` and `<tag>` the same way as in the [security scan docs](reusable-security-scan.md#usage). The caller job must grant `contents: read`; a called workflow cannot get more permissions than its caller.
+`<커밋 SHA>`와 `<태그>`를 얻는 방법은 [보안 검사 문서](reusable-security-scan.md#쓰는-법)와 같습니다. 호출하는 job에 `contents: read`를 주어야 합니다. 불려 간 workflow는 호출한 job보다 권한을 넓힐 수 없습니다.
 
-### Smoke test
+### smoke 시험
 
-The same script runs three times per Linux platform and twice elsewhere:
+같은 스크립트가 Linux 환경마다 세 번, 나머지 환경마다 두 번 돕니다.
 
-| Where                      | `BIN`                                                |
-| -------------------------- | ---------------------------------------------------- |
-| `build`, on the runner     | The built binary                                     |
-| `build`, in Alpine (Linux) | The built binary, inside the container               |
-| `install-test`             | The command `npm install` put in `node_modules/.bin` |
+| 도는 곳                       | `BIN`                                         |
+| ----------------------------- | --------------------------------------------- |
+| `build`, 러너에서             | 빌드한 실행 파일                              |
+| `build`, Alpine 안에서(Linux) | 빌드한 실행 파일(컨테이너 안 경로)            |
+| `install-test`                | `npm install`이 `node_modules/.bin`에 둔 명령 |
 
-Write it in the caller workflow itself. Do not build it from text someone else controls, such as a pull request title or branch name; the workflow runs it as code.
+스크립트는 호출하는 workflow에 직접 씁니다. PR 제목이나 브랜치 이름처럼 다른 사람이 정하는 글을 이어 붙여 만들지 않습니다. workflow는 이 스크립트를 코드로 실행합니다.
 
-## Limitations
+## 한계
 
-- The five platforms are fixed. There is no Linux glibc build, 32-bit build or Windows on Arm build.
-- Each run builds without a cache, so it takes several minutes.
-- Version checks look for the version as a word anywhere in the `--version` output.
-- Jobs are cancelled after 30 minutes (`build`) or 10 minutes (others).
+- 다섯 환경은 고정입니다. Linux glibc, 32비트, Windows on Arm 빌드는 없습니다.
+- 실행마다 캐시 없이 빌드하므로 몇 분 걸립니다.
+- 버전 검사는 `--version` 출력 어디에든 버전이 한 단어로 있는지만 봅니다.
+- `build`는 30분, 나머지 job은 10분이 지나면 취소됩니다.
