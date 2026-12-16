@@ -1,38 +1,38 @@
 # philipseo/actions
 
-[English](README.md) | [한국어](README.ko.md)
+[한국어](README.md) | [English](README.en.md)
 
-Reusable GitHub Actions workflows, actions and a Renovate preset for personal projects. See each document for usage.
+개인 저장소에서 다시 쓰는 GitHub Actions workflow, action, Renovate 공용 설정 모음입니다. 쓰는 법은 각 문서에 있습니다.
 
-## Workflows
+## Workflow
 
-| Workflow                               | What it does                                                                                                                            | Docs                                                       |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `reusable-security-scan.yml`           | Checks pull requests with zizmor, gitleaks, OSV-Scanner and Semgrep.                                                                    | [Docs](docs/workflows/reusable-security-scan.md)           |
-| `reusable-security-scan-scheduled.yml` | Scans the default branch on a schedule for new vulnerabilities and secrets, and reports them in an issue, and on Discord if configured. | [Docs](docs/workflows/reusable-security-scan-scheduled.md) |
-| `reusable-rust-npm-package.yml`        | Builds a Rust command-line tool for five platforms, packs them into one npm package and tests it on each platform.                      | [Docs](docs/workflows/reusable-rust-npm-package.md)        |
+| Workflow                               | 하는 일                                                                                             | 문서                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `reusable-security-scan.yml`           | PR을 zizmor, gitleaks, OSV-Scanner, Semgrep으로 검사합니다.                                         | [문서](docs/workflows/reusable-security-scan.md)           |
+| `reusable-security-scan-scheduled.yml` | 정한 주기로 기본 브랜치에서 새 취약점과 비밀값을 찾아 이슈로 알리고, 설정하면 Discord로도 알립니다. | [문서](docs/workflows/reusable-security-scan-scheduled.md) |
+| `reusable-rust-npm-package.yml`        | Rust 명령줄 도구를 다섯 환경용으로 빌드해 npm 패키지 하나로 묶고, 환경마다 설치해 시험합니다.       | [문서](docs/workflows/reusable-rust-npm-package.md)        |
 
-## Actions
+## Action
 
-| Action                   | What it does                                                                                       | Docs                                     |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `actions/discord-notify` | Posts a message to a Discord channel as a bot.                                                     | [Docs](actions/discord-notify/README.md) |
-| `actions/npm-publish`    | Publishes an npm tarball once per version, and skips it when the same commit already published it. | [Docs](actions/npm-publish/README.md)    |
+| Action                   | 하는 일                                                                          | 문서                                     |
+| ------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------- |
+| `actions/discord-notify` | 봇으로 Discord 채널에 메시지를 보냅니다.                                         | [문서](actions/discord-notify/README.md) |
+| `actions/npm-publish`    | npm tarball을 버전마다 한 번만 게시하고, 같은 커밋이 이미 게시했으면 건너뜁니다. | [문서](actions/npm-publish/README.md)    |
 
-## Other
+## 그 외
 
-| Name                    | What it does                                                                                                           | Docs                     |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `renovate/default.json` | Renovate preset for the update schedule, minimum release age, SHA and digest pinning, and shared Lefthook config tags. | [Docs](docs/renovate.md) |
+| 이름                    | 하는 일                                                                                                     | 문서                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `renovate/default.json` | Renovate 공용 설정: 갱신 일정, 배포 뒤 대기 기간, SHA·digest 고정, 공용 Lefthook 설정 태그 갱신 정책입니다. | [문서](docs/renovate.md) |
 
-## Getting help
+## 도움
 
-Open an issue at [github.com/philipseo/actions/issues](https://github.com/philipseo/actions/issues).
+[github.com/philipseo/actions/issues](https://github.com/philipseo/actions/issues)에 이슈를 남겨 주세요.
 
-## Maintainers
+## 관리자
 
 [@philipseo](https://github.com/philipseo)
 
-## License
+## 라이선스
 
 [MIT](LICENSE) © Philip Seo
